@@ -1,7 +1,7 @@
 import { Job } from '@/types/database'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { Briefcase, MapPin, Clock } from 'lucide-react'
+import { Briefcase, MapPin, Clock, Calendar } from 'lucide-react'
 
 interface VacantesSectionProps {
     jobs: Job[]
@@ -49,6 +49,15 @@ export function VacantesSection({ jobs, slug, colorBrand }: VacantesSectionProps
                                         <Clock className="size-4 text-[#c1a280]" />
                                         {job.modalidad}
                                     </div>
+                                    {
+                                        job.fecha_limite && (
+                                            <div className="flex items-center gap-2">
+                                                <Calendar className="size-4 text-[#c1a280]" />
+                                                Postulaciones hasta: {' '}
+                                                {job.fecha_limite ? new Date(job.fecha_limite).toLocaleDateString('es-AR') : 'Sin fecha'}
+                                            </div>
+                                        )
+                                    }
                                 </div>
                             </div>
 

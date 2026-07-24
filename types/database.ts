@@ -53,6 +53,9 @@ export interface Job {
     localidad: string
     created_at?: string | null
     visibility: boolean
+    fecha_limite?: string | null
+    activo?: boolean | null
+    org_id?: string
 }
 
 export interface User {

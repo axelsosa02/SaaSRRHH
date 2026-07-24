@@ -28,6 +28,7 @@ export async function createJob(data: JobInput) {
         modalidad: data.modalidad,
         localidad: data.localidad,
         visibility: data.visibility ?? true,
+        fecha_limite: data.fecha_limite
     })
 
     if (error) throw error

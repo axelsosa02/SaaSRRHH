@@ -46,131 +46,14 @@ const TABS: { id: Tab; label: string }[] = [
     { id: 'emails', label: 'Correos automáticos' },
 ]
 
-// ─── COMPONENTES DE INTERFAZ FUERA DEL COMPONENTE PRINCIPAL ───────────────────
-// IMPORTANTE: deben estar fuera de ConfiguracionClient para evitar que React los
-// trate como nuevos tipos en cada render (lo que causaría pérdida del foco de inputs).
-
-/** Contador de caracteres en tiempo real junto al label del campo */
-const FormLabelWithCounter = ({ label, current = 0, max, optional }: { label: React.ReactNode, current?: number, max: number, optional?: boolean }) => (
-    <div className="flex items-center justify-between pb-1">
-        <FormLabel className="!pb-0">{label} {optional && <span className="text-muted-foreground font-normal">(opcional)</span>}</FormLabel>
-        <span className="text-xs text-muted-foreground font-medium">{current}/{max}</span>
-    </div>
-)
-
-/** Contenedor estilizado para cada grupo de campos */
-const SectionCard = ({ title, desc, children }: { title: React.ReactNode; desc?: string; children: React.ReactNode }) => (
-    <div className="border rounded-xl p-5 bg-card space-y-4">
-        <div>
-            <h2 className="text-sm font-medium">{title}</h2>
-            {desc && <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>}
-        </div>
-        {children}
-    </div>
-)
-
-/** Botonera estándar de guardado/cancelado para los formularios */
-const FormActions = ({ form, onReset }: { form: any; onReset: () => void }) => (
-    <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onReset}>Cancelar</Button>
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Guardar cambios
-        </Button>
-    </div>
-)
-
-/**
- * Campo de imagen con subida desde el dispositivo.
- * Al seleccionar un archivo lo sube a Storage y actualiza el campo del form con la URL pública.
- * También acepta pegar una URL manualmente como fallback.
- */
-const SectionImageUpload = ({
-    value,
-    onChange,
-    slot,
-    label = 'Imagen',
-}: {
-    value: string
-    onChange: (url: string) => void
-    slot: string
-    label?: string
-}) => {
-    const [uploading, setUploading] = useState(false)
-
-    const handleFile = async (file: File) => {
-        const allowed = ['image/png', 'image/svg+xml', 'image/jpeg', 'image/webp']
-        if (!allowed.includes(file.type)) { toast.error('Solo PNG, SVG, JPG o WEBP'); return }
-        if (file.size > 5 * 1024 * 1024) { toast.error('Máx. 5 MB'); return }
-        setUploading(true)
-        try {
-            const url = await uploadSectionImage(file, slot)
-            onChange(url)
-            toast.success('Imagen subida')
-        } catch {
-            toast.error('Error al subir la imagen')
-        } finally {
-            setUploading(false)
-        }
-    }
-
-    return (
-        <div className="space-y-2">
-            <p className="text-sm font-medium">{label} <span className="text-muted-foreground">(opcional)</span></p>
-
-            {/* Preview o zona de subida */}
-            <label className="cursor-pointer block">
-                <div className="border-2 border-dashed rounded-xl p-4 text-center hover:border-primary/50 hover:bg-muted/30 transition-colors">
-                    {uploading ? (
-                        <div className="flex flex-col items-center gap-2 py-2">
-                            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                            <p className="text-xs text-muted-foreground">Subiendo imagen...</p>
-                        </div>
-                    ) : value ? (
-                        <div className="flex flex-col items-center gap-2">
-                            <img src={value} alt="Preview" className="h-28 w-full object-cover rounded-lg" />
-                            <p className="text-xs text-primary">Click para reemplazar</p>
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center gap-2 py-2">
-                            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                                <ImageIcon className="h-5 w-5 text-primary" />
-                            </div>
-                            <p className="text-xs font-medium">Subir imagen</p>
-                            <p className="text-xs text-muted-foreground">PNG · JPG · WEBP · máx. 5 MB</p>
-                        </div>
-                    )}
-                </div>
-                <input
-                    type="file"
-                    className="hidden"
-                    accept=".png,.jpg,.jpeg,.webp,.svg"
-                    disabled={uploading}
-                    onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }}
-                />
-            </label>
-
-            {/* URL manual como fallback */}
-            <Input
-                value={value}
-                onChange={e => onChange(e.target.value)}
-                placeholder="O pegá una URL externa: https://..."
-                className="text-xs"
-            />
-
-            {/* Botón limpiar */}
-            {value && (
-                <button
-                    type="button"
-                    onClick={() => onChange('')}
-                    className="text-xs text-muted-foreground hover:text-destructive transition-colors"
-                >
-                    × Quitar imagen
-                </button>
-            )}
-        </div>
-    )
-}
+import { FormLabelWithCounter, SectionCard, FormActions } from './configuracion/shared'
+import { GeneralTab } from './configuracion/tabs/GeneralTab'
+import { HeroTab } from './configuracion/tabs/HeroTab'
+import { QuienesSomosTab } from './configuracion/tabs/QuienesSomosTab'
+import { ComoPostularseTab } from './configuracion/tabs/ComoPostularseTab'
+import { ServiciosTab } from './configuracion/tabs/ServiciosTab'
+import { ContactoTab } from './configuracion/tabs/ContactoTab'
+import { EmailsTab } from './configuracion/tabs/EmailsTab'
 
 // ─── ESQUEMAS DE VALIDACIÓN (Zod) ──────────────────────────────────────────────
 // Se definen por separado para mantener la claridad y facilitar la inferencia de tipos.
@@ -559,14 +442,6 @@ export function ConfiguracionClient({ org, sections }: Props) {
         } catch { toast.error('Error al guardar') }
     }
 
-    /** Guarda la configuración de correos en la tabla 'organizations' */
-    const onSaveEmails = async (data: EmailsValues) => {
-        try {
-            await updateOrgEmails(data)
-            toast.success('Correos automáticos guardados')
-        } catch { toast.error('Error al guardar') }
-    }
-
     /** Gestiona la subida del logo a Supabase Storage y actualiza la URL en la DB */
     const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
@@ -580,13 +455,20 @@ export function ConfiguracionClient({ org, sections }: Props) {
         setUploadingLogo(true)
         try {
             const url = await updateOrgLogo(file)
+
             setLogoUrl(url)
             toast.success('Logo actualizado')
         } catch { toast.error('Error al subir el logo') }
         finally { setUploadingLogo(false); e.target.value = '' }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
+    /** Guarda la configuración de correos en la tabla 'organizations' */
+    const onSaveEmails = async (data: EmailsValues) => {
+        try {
+            await updateOrgEmails(data)
+            toast.success('Correos automáticos guardados')
+        } catch { toast.error('Error al guardar') }
+    }
 
     const previewPanel = useMemo(() => isPreviewTab(activeTab) ? (
         <div className="hidden xl:block xl:col-span-5 relative">
@@ -648,751 +530,86 @@ export function ConfiguracionClient({ org, sections }: Props) {
 
             {/* ── TAB GENERAL ──────────────────────────────────────────────── */}
             {activeTab === 'general' && (
-                <>
-                    <Form {...generalForm}>
-                        <form onSubmit={generalForm.handleSubmit(onSaveGeneral)} className="flex flex-col gap-4">
-                            <SectionCard title="Datos de la organización" desc="Información general usada en toda la plataforma.">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <FormField control={generalForm.control} name="nombre" render={({ field }) => (
-                                        <FormItem><FormLabelWithCounter label="Nombre" current={field.value?.length} max={100} /><FormControl><Input {...field} maxLength={100} /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField control={generalForm.control} name="email_contacto" render={({ field }) => (
-                                        <FormItem><FormLabel>Email de contacto</FormLabel><FormControl><Input {...field} type="email" /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                </div>
-                                <FormField control={generalForm.control} name="whatsapp" render={({ field }) => (
-                                    <FormItem><FormLabelWithCounter label="WhatsApp" current={field.value?.length} max={20} optional /><FormControl><Input {...field} maxLength={20} placeholder="+54 341 555 1234" /></FormControl></FormItem>
-                                )} />
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <FormField control={generalForm.control} name="color_primario" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Color primario</FormLabel>
-                                            <FormControl>
-                                                <div className="flex items-center gap-2">
-                                                    <input type="color" value={field.value} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                    <Input {...field} placeholder="#1E3A5F" />
-                                                </div>
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )} />
-                                    <FormField control={generalForm.control} name="color_secundario" render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Color secundario</FormLabel>
-                                            <FormControl>
-                                                <div className="flex items-center gap-2">
-                                                    <input type="color" value={field.value} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                    <Input {...field} placeholder="#378ADD" />
-                                                </div>
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )} />
-                                </div>
-                            </SectionCard>
-
-                            <SectionCard title="Logo" desc="PNG, SVG, JPG o WEBP · máx. 2 MB">
-                                <label className="cursor-pointer block">
-                                    <div className="border-2 border-dashed rounded-xl p-8 text-center hover:border-primary/50 hover:bg-muted/30 transition-colors">
-                                        {uploadingLogo ? (
-                                            <div className="flex flex-col items-center gap-2">
-                                                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                                                <p className="text-sm text-muted-foreground">Subiendo logo...</p>
-                                            </div>
-                                        ) : logoUrl ? (
-                                            <div className="flex flex-col items-center gap-3">
-                                                <img src={logoUrl} alt="Logo" className="h-16 object-contain" />
-                                                <p className="text-xs text-primary">Click para reemplazar</p>
-                                            </div>
-                                        ) : (
-                                            <div className="flex flex-col items-center gap-2">
-                                                <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
-                                                    <ImageIcon className="h-6 w-6 text-primary" />
-                                                </div>
-                                                <p className="text-sm font-medium">Subir logo</p>
-                                                <p className="text-xs text-muted-foreground">PNG · SVG · JPG · máx. 2 MB</p>
-                                            </div>
-                                        )}
-                                    </div>
-                                    <input type="file" className="hidden" accept=".png,.svg,.jpg,.jpeg,.webp" onChange={handleLogoUpload} disabled={uploadingLogo} />
-                                </label>
-                            </SectionCard>
-
-                            <FormActions form={generalForm} onReset={() => generalForm.reset()} />
-                        </form>
-                    </Form>
-
-                    {/* ── Card de navegación ── */}
-                    <SectionCard title={
-                        <div className="flex items-center gap-2">
-                            <span>Menú de navegación</span>
-                            {isNavRestricted && (
-                                <span className="text-[9px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded-full font-extrabold uppercase tracking-wider">
-                                    Pro
-                                </span>
-                            )}
-                        </div>
-                    }
-                        desc="Elegí qué ítems se muestran en la barra de navegación de tu landing.">
-                        <div className={`flex flex-col gap-3 ${isNavRestricted ? "pointer-events-none opacity-50 cursor-not-allowed" : ""}`}>
-                            {ALL_NAV_ITEMS.map(item => (
-                                <label key={item.id} className="flex items-center gap-3 cursor-pointer select-none">
-                                    <input
-                                        type="checkbox"
-                                        disabled={isNavRestricted}
-                                        checked={navItemsSelected.includes(item.id)}
-                                        onChange={e => {
-                                            if (e.target.checked) {
-                                                setNavItemsSelected(prev => [...prev, item.id])
-                                            } else {
-                                                setNavItemsSelected(prev => prev.filter(id => id !== item.id))
-                                            }
-                                        }}
-                                        className="h-4 w-4 rounded border-gray-300 text-primary"
-                                    />
-                                    <span className="text-sm font-medium">{item.label}</span>
-                                </label>
-                            ))}
-                        </div>
-                        <div className="flex justify-end mt-4">
-                            <Button onClick={onSaveNavItems} disabled={savingNav || isNavRestricted} >
-                                {savingNav && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                                Guardar navegación
-                            </Button>
-                        </div>
-                    </SectionCard>
-
-                    {/* ── Card de cobro (fuera del form para guardado independiente) ── */}
-                    <SectionCard
-                        title="Cobro por postulación"
-                        desc="Activá esta opción si querés cobrar un arancel a los candidatos antes de acceder al formulario de postulación (via Mercado Pago)."
-                    >
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${cobroPostulacion ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
-                                    }`}>
-                                    <CreditCard className="h-4 w-4" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium">
-                                        {cobroPostulacion ? 'Pago requerido' : 'Acceso gratuito'}
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {cobroPostulacion
-                                            ? `Los candidatos deben abonar $${montoPostulacion.toLocaleString('es-AR')} ARS para postularse.`
-                                            : 'Los candidatos acceden al formulario directamente sin pagar.'}
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                disabled={savingCobro}
-                                onClick={async () => {
-                                    const nuevoValor = !cobroPostulacion
-                                    setSavingCobro(true)
-                                    try {
-                                        await updateOrgPago(nuevoValor, montoPostulacion)
-                                        setCobroPostulacion(nuevoValor)
-                                        toast.success(nuevoValor ? 'Pago habilitado' : 'Acceso gratuito habilitado')
-                                    } catch {
-                                        toast.error('Error al guardar')
-                                    } finally {
-                                        setSavingCobro(false)
-                                    }
-                                }}
-                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${cobroPostulacion ? 'bg-primary' : 'bg-muted-foreground/30'
-                                    }`}
-                                role="switch"
-                                aria-checked={cobroPostulacion}
-                            >
-                                {savingCobro ? (
-                                    <Loader2 className="absolute left-1/2 -translate-x-1/2 h-3 w-3 animate-spin text-white" />
-                                ) : (
-                                    <span
-                                        className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${cobroPostulacion ? 'translate-x-6' : 'translate-x-1'
-                                            }`}
-                                    />
-                                )}
-                            </button>
-                        </div>
-
-                        {cobroPostulacion && (
-                            <div className="mt-4 pt-4 border-t border-border space-y-3">
-                                <div>
-                                    <label htmlFor="monto-postulacion" className="text-sm font-medium">
-                                        Monto a cobrar (ARS)
-                                    </label>
-                                    <p className="text-xs text-muted-foreground mb-2">
-                                        Ingresá el monto que los candidatos deberán pagar para acceder al formulario de postulación.
-                                    </p>
-                                    <div className="flex gap-2">
-                                        <div className="relative flex-1">
-                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                                            <Input
-                                                id="monto-postulacion"
-                                                type="number"
-                                                min={100}
-                                                step={100}
-                                                value={montoPostulacion}
-                                                onChange={(e) => setMontoPostulacion(Number(e.target.value))}
-                                                className="pl-7"
-                                            />
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled={savingCobro}
-                                            onClick={async () => {
-                                                if (montoPostulacion < 100) {
-                                                    toast.error('El monto mínimo es $100 ARS')
-                                                    return
-                                                }
-                                                setSavingCobro(true)
-                                                try {
-                                                    await updateOrgPago(cobroPostulacion, montoPostulacion)
-                                                    toast.success(`Monto actualizado a $${montoPostulacion.toLocaleString('es-AR')} ARS`)
-                                                } catch {
-                                                    toast.error('Error al guardar el monto')
-                                                } finally {
-                                                    setSavingCobro(false)
-                                                }
-                                            }}
-                                        >
-                                            {savingCobro ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Guardar monto'}
-                                        </Button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </SectionCard>
-
-                    {/* ── Widget de Mercado Pago ── */}
-                    {cobroPostulacion && (
-                        <MercadoPagoConnect
-                            mpConnected={mpConnected}
-                            mpUserId={mpUserId}
-                        />
-                    )}
-
-                    {/* ── Links de cortesía (Bypass de pago) ── */}
-                    {cobroPostulacion && (
-                        <SectionCard
-                            title="Links de postulación de cortesía (Bypass de pago)"
-                            desc="Si un candidato ya pagó pero tuvo un problema técnico (como cerrar la ventana o perder la sesión), podés generarle un link único para que se postule de forma gratuita. Este link es de un solo uso y expira en 24 horas."
-                        >
-                            <div className="space-y-4">
-                                <div className="flex gap-2">
-                                    <Button
-                                        type="button"
-                                        onClick={async () => {
-                                            setGeneratingLink(true)
-                                            try {
-                                                const res = await fetch('/api/admin/payments/free-token', { method: 'POST' })
-                                                const data = await res.json()
-                                                if (data.success) {
-                                                    const url = `${window.location.origin}/${data.slug}/postularse?token=${data.token}`
-                                                    setGeneratedLink(url)
-                                                    toast.success('Link generado exitosamente')
-                                                } else {
-                                                    toast.error(data.error || 'Error al generar link')
-                                                }
-                                            } catch {
-                                                toast.error('Error de red al generar link')
-                                            } finally {
-                                                setGeneratingLink(false)
-                                            }
-                                        }}
-                                        disabled={generatingLink}
-                                        className="w-fit"
-                                    >
-                                        {generatingLink && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                                        Generar link de cortesía
-                                    </Button>
-                                    {generatedLink && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => {
-                                                setGeneratedLink('')
-                                            }}
-                                        >
-                                            Limpiar
-                                        </Button>
-                                    )}
-                                </div>
-
-                                {generatedLink && (
-                                    <div className="flex items-center gap-2 p-3 bg-muted rounded-xl border">
-                                        <input
-                                            type="text"
-                                            readOnly
-                                            value={generatedLink}
-                                            className="flex-1 bg-transparent text-xs outline-none select-all font-mono"
-                                        />
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            onClick={() => {
-                                                navigator.clipboard.writeText(generatedLink)
-                                                toast.success('Copiado al portapapeles')
-                                            }}
-                                        >
-                                            Copiar
-                                        </Button>
-                                    </div>
-                                )}
-                            </div>
-                        </SectionCard>
-                    )}
-                </>
+                <GeneralTab
+                    generalForm={generalForm}
+                    onSaveGeneral={onSaveGeneral}
+                    logoUrl={logoUrl ?? ''}
+                    uploadingLogo={uploadingLogo}
+                    handleLogoUpload={handleLogoUpload}
+                    isNavRestricted={isNavRestricted}
+                    navItemsSelected={navItemsSelected}
+                    setNavItemsSelected={setNavItemsSelected}
+                    onSaveNavItems={onSaveNavItems}
+                    savingNav={savingNav}
+                    cobroPostulacion={cobroPostulacion}
+                    setCobroPostulacion={setCobroPostulacion}
+                    montoPostulacion={montoPostulacion}
+                    setMontoPostulacion={setMontoPostulacion}
+                    savingCobro={savingCobro}
+                    setSavingCobro={setSavingCobro}
+                    updateOrgPago={updateOrgPago}
+                    mpConnected={mpConnected}
+                    mpUserId={mpUserId}
+                    generatingLink={generatingLink}
+                    setGeneratingLink={setGeneratingLink}
+                    generatedLink={generatedLink}
+                    setGeneratedLink={setGeneratedLink}
+                />
             )}
 
             {/* ── TAB HERO ─────────────────────────────────────────────────── */}
             {activeTab === 'hero' && !isTabRestricted('hero') && (
                 <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                <div className="xl:col-span-5">
-                <Form {...heroForm}>
-                    <form onSubmit={heroForm.handleSubmit(onSaveHero)} className="flex flex-col gap-4">
-                        <SectionCard title="Sección Hero" desc="Primera sección visible de la landing. Lo primero que ve el candidato.">
-                            <FormField control={heroForm.control} name="title" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Título principal" current={field.value?.length} max={50} /><FormControl><Input {...field} maxLength={50} placeholder="Conectamos el talento con las mejores oportunidades" /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={heroForm.control} name="subtitle" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Subtítulo" current={field.value?.length} max={120} /><FormControl><Textarea {...field} maxLength={120} placeholder="Somos especialistas en reclutamiento..." /></FormControl></FormItem>
-                            )} />
-                            <FormField control={heroForm.control} name="cta_tertiary_text" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Subtítulo 2" current={field.value?.length} max={60} /><FormControl><Textarea {...field} maxLength={60} placeholder="Consultora de Recursos Humanos" /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={heroForm.control} name="cta_text" render={({ field }) => (
-                                    <FormItem><FormLabelWithCounter label="Texto botón principal" current={field.value?.length} max={30} /><FormControl><Input {...field} maxLength={30} placeholder="Quiero postularme" /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={heroForm.control} name="cta_url" render={({ field }) => (
-                                    <FormItem><FormLabel>URL botón principal</FormLabel><FormControl><Input {...field} placeholder="https://... o #seccion" /></FormControl><FormMessage /></FormItem>
-                                )} />
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={heroForm.control} name="cta_secondary_text" render={({ field }) => (
-                                    <FormItem><FormLabelWithCounter label="Texto botón secundario" current={field.value?.length} max={30} optional /><FormControl><Input {...field} maxLength={30} placeholder="Quiénes somos" /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={heroForm.control} name="cta_secondary_url" render={({ field }) => (
-                                    <FormItem><FormLabel>URL botón secundario <span className="text-muted-foreground">(opcional)</span></FormLabel><FormControl><Input {...field} placeholder="https://... o #seccion (por defecto #vacantes)" /></FormControl><FormMessage /></FormItem>
-                                )} />
-                            </div>
-                            <FormField control={heroForm.control} name="background_image" render={({ field }) => (
-                                <FormItem><FormLabel>URL de imagen de fondo <span className="text-muted-foreground">(opcional)</span></FormLabel><FormControl><Input {...field} placeholder="https://..." /></FormControl></FormItem>
-                            )} />
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={heroForm.control} name="bg_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de fondo</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#ffffff'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#ffffff" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                                <FormField control={heroForm.control} name="text_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de texto</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#472825'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#472825" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                            </div>
-                        </SectionCard>
-                        <FormActions form={heroForm} onReset={() => heroForm.reset()} />
-                    </form>
-                </Form>
-                </div>
-                {previewPanel}
+                    <div className="xl:col-span-5">
+                        <HeroTab form={heroForm} onSubmit={onSaveHero} />
+                    </div>
+                    {previewPanel}
                 </div>
             )}
 
             {/* ── TAB QUIÉNES SOMOS ────────────────────────────────────────── */}
             {activeTab === 'quienes_somos' && !isTabRestricted('quienes_somos') && (
                 <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                <div className="xl:col-span-5">
-                <Form {...quienesSomosForm}>
-                    <form onSubmit={quienesSomosForm.handleSubmit(onSaveQuienesSomos)} className="flex flex-col gap-4">
-                        <SectionCard title="Quiénes somos" desc="Sección informativa sobre la consultora.">
-                            <FormField control={quienesSomosForm.control} name="title" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Título" current={field.value?.length} max={60} /><FormControl><Input {...field} maxLength={60} placeholder="Más de 10 años conectando talento" /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={quienesSomosForm.control} name="description" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Subtitulo" current={field.value?.length} max={600} /><FormControl><Textarea {...field} maxLength={600} rows={4} placeholder="Somos una consultora especializada en..." /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={quienesSomosForm.control} name="description_two" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Descripción" current={field.value?.length} max={600} /><FormControl><Textarea {...field} maxLength={600} rows={4} placeholder="Somos una consultora especializada en..." /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={quienesSomosForm.control} name="image" render={({ field }) => (
-                                <FormItem><FormLabel>URL de imagen <span className="text-muted-foreground">(opcional)</span></FormLabel><FormControl><Input {...field} placeholder="https://..." /></FormControl></FormItem>
-                            )} />
-                        </SectionCard>
-                        <SectionCard title="Cards" desc="Sección informativa sobre la consultora.">
-                            {fields.map((card, index) => (
-                                <div key={index} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <FormField
-                                        control={quienesSomosForm.control}
-                                        name={`cards.${index}.title`}
-                                        render={({ field }) => (
-                                            <FormItem><FormLabelWithCounter label="Título" current={field.value?.length} max={40} /><FormControl><Input {...field} maxLength={40} placeholder="Título de la card" /></FormControl><FormMessage /></FormItem>
-                                        )}
-                                    />
-                                    <FormField
-                                        control={quienesSomosForm.control}
-                                        name={`cards.${index}.description`}
-                                        render={({ field }) => (
-                                            <FormItem><FormLabelWithCounter label="Descripción" current={field.value?.length} max={150} /><FormControl><Input {...field} maxLength={150} placeholder="Descripción de la card" /></FormControl><FormMessage /></FormItem>
-                                        )}
-                                    />
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => remove(index)}
-                                        className="mt-6"
-                                    >
-                                        Eliminar Card
-                                    </Button>
-                                </div>
-                            ))}
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => append({ title: '', description: '' })}
-                                className="mt-6"
-                            >
-                                Agregar Card
-                            </Button>
-                        </SectionCard>
-                        <SectionCard title="Colores de sección">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={quienesSomosForm.control} name="bg_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de fondo</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#ffffff'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#ffffff" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                                <FormField control={quienesSomosForm.control} name="text_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de texto</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#472825'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#472825" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                            </div>
-                        </SectionCard>
-                        <FormActions form={quienesSomosForm} onReset={() => quienesSomosForm.reset()} />
-                    </form>
-                </Form>
-                </div>
-                {previewPanel}
+                    <div className="xl:col-span-5">
+                        <QuienesSomosTab form={quienesSomosForm} onSubmit={onSaveQuienesSomos} />
+                    </div>
+                    {previewPanel}
                 </div>
             )}
 
             {/* ── TAB CÓMO POSTULARSE ──────────────────────────────────────── */}
             {activeTab === 'como_postularse' && !isTabRestricted('como_postularse') && (
                 <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                <div className="xl:col-span-5">
-                <Form {...comoPostularseForm}>
-                    <form onSubmit={comoPostularseForm.handleSubmit(onSaveComoPostularse)} className="flex flex-col gap-4">
-                        <SectionCard title="Cómo postularse" desc="Los pasos que ve el candidato antes de postularse.">
-                            <FormField control={comoPostularseForm.control} name="title" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabelWithCounter label="Título de la sección" current={field.value?.length} max={60} />
-                                    <FormControl>
-                                        <Input {...field} maxLength={60} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                        </SectionCard>
-
-                        {[1, 2, 3, 4].map(n => (
-                            <SectionCard key={n} title={`Paso ${n}${n === 4 ? ' (opcional)' : ''}`}>
-                                <FormField control={comoPostularseForm.control} name={`step${n}_titulo` as any} render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabelWithCounter label="Título" current={field.value?.length} max={50} />
-                                        <FormControl>
-                                            <Input {...field} maxLength={50} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
-                                <FormField control={comoPostularseForm.control} name={`step${n}_descripcion` as any} render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabelWithCounter label="Descripción" current={field.value?.length} max={200} />
-                                        <FormControl>
-                                            <Textarea {...field} maxLength={200} rows={2} />
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                            </SectionCard>
-                        ))}
-                        <SectionCard title="Colores de sección">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={comoPostularseForm.control} name="bg_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de fondo</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#ffffff'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#ffffff" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                                <FormField control={comoPostularseForm.control} name="text_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de texto</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#472825'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#472825" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                            </div>
-                        </SectionCard>
-
-                        <FormActions form={comoPostularseForm} onReset={() => comoPostularseForm.reset()} />
-                    </form>
-                </Form>
-                </div>
-                {previewPanel}
+                    <div className="xl:col-span-5">
+                        <ComoPostularseTab form={comoPostularseForm} onSubmit={onSaveComoPostularse} />
+                    </div>
+                    {previewPanel}
                 </div>
             )}
 
             {/* ── TAB SERVICIOS ────────────────────────────────────────────── */}
             {activeTab === 'servicios' && !isTabRestricted('servicios') && (
                 <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                <div className="xl:col-span-5">
-                <Form {...serviciosForm}>
-                    <form onSubmit={serviciosForm.handleSubmit(onSaveServicios)} className="flex flex-col gap-4">
-                        <SectionCard
-                            title="Sección Servicios"
-                            desc="Presentá los servicios o propuestas de valor con imagen, título, descripción y botón de acción."
-                        >
-                            <FormField control={serviciosForm.control} name="title" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Título de la sección" current={field.value?.length} max={60} /><FormControl><Input {...field} maxLength={60} placeholder="Nuestros Servicios" /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={serviciosForm.control} name="subtitle" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Subtítulo" optional current={field.value?.length} max={200} /><FormControl><Textarea {...field} maxLength={200} rows={2} placeholder="Descripción general de los servicios..." /></FormControl></FormItem>
-                            )} />
-                        </SectionCard>
-
-                        {serviciosFields.map((item, index) => (
-                            <SectionCard
-                                key={item.id}
-                                title={`Servicio ${index + 1}`}
-                                desc={index % 2 === 0 ? 'Imagen a la izquierda, texto a la derecha.' : 'Texto a la izquierda, imagen a la derecha.'}
-                            >
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <FormField control={serviciosForm.control} name={`items.${index}.title`} render={({ field }) => (
-                                        <FormItem><FormLabelWithCounter label="Título" current={field.value?.length} max={60} /><FormControl><Input {...field} maxLength={60} placeholder="Nombre del servicio" /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField
-                                        control={serviciosForm.control}
-                                        name={`items.${index}.image`}
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormControl>
-                                                    <SectionImageUpload
-                                                        value={field.value ?? ''}
-                                                        onChange={field.onChange}
-                                                        slot={`servicios_${index}`}
-                                                        label="Imagen"
-                                                    />
-                                                </FormControl>
-                                            </FormItem>
-                                        )}
-                                    />
-                                </div>
-                                <FormField control={serviciosForm.control} name={`items.${index}.description`} render={({ field }) => (
-                                    <FormItem><FormLabelWithCounter label="Descripción" current={field.value?.length} max={300} /><FormControl><Textarea {...field} maxLength={300} rows={3} placeholder="Descripción del servicio..." /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <FormField control={serviciosForm.control} name={`items.${index}.cta_text`} render={({ field }) => (
-                                        <FormItem><FormLabelWithCounter label="Texto del botón" optional current={field.value?.length} max={30} /><FormControl><Input {...field} maxLength={30} placeholder="Ver más" /></FormControl></FormItem>
-                                    )} />
-                                    <FormField control={serviciosForm.control} name={`items.${index}.cta_url`} render={({ field }) => (
-                                        <FormItem><FormLabel>URL del botón <span className="text-muted-foreground">(opcional)</span></FormLabel><FormControl><Input {...field} placeholder="https://... o #seccion" /></FormControl></FormItem>
-                                    )} />
-                                </div>
-                                {serviciosFields.length > 1 && (
-                                    <div className="flex justify-end">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => removeServicio(index)}
-                                            className="text-destructive hover:text-destructive"
-                                        >
-                                            Eliminar servicio
-                                        </Button>
-                                    </div>
-                                )}
-                            </SectionCard>
-                        ))}
-
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => appendServicio({ title: '', description: '', image: '', cta_text: 'Ver más', cta_url: '#' })}
-                        >
-                            + Agregar servicio
-                        </Button>
-
-                        <SectionCard title="Colores de sección">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={serviciosForm.control} name="bg_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de fondo</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#fdfbf7'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#fdfbf7" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                                <FormField control={serviciosForm.control} name="text_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de texto</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#472825'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#472825" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                            </div>
-                        </SectionCard>
-                        <FormActions form={serviciosForm} onReset={() => serviciosForm.reset()} />
-                    </form>
-                </Form>
-                </div>
-                {previewPanel}
+                    <div className="xl:col-span-5">
+                        <ServiciosTab form={serviciosForm} onSubmit={onSaveServicios} />
+                    </div>
+                    {previewPanel}
                 </div>
             )}
 
             {/* ── TAB CONTACTO ─────────────────────────────────────────────── */}
             {activeTab === 'contacto' && !isTabRestricted('contacto') && (
                 <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                <div className="xl:col-span-5">
-                <Form {...contactoForm}>
-                    <form onSubmit={contactoForm.handleSubmit(onSaveContacto)} className="flex flex-col gap-4">
-                        <SectionCard title="Contacto" desc="Datos que aparecen en la sección de contacto.">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={contactoForm.control} name="email" render={({ field }) => (
-                                    <FormItem><FormLabel>Email</FormLabel><FormControl><Input {...field} type="email" /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={contactoForm.control} name="telefono" render={({ field }) => (
-                                    <FormItem><FormLabelWithCounter label="Teléfono" optional current={field.value?.length} max={30} /><FormControl><Input {...field} maxLength={30} /></FormControl></FormItem>
-                                )} />
-                                <FormField control={contactoForm.control} name="direccion" render={({ field }) => (
-                                    <FormItem><FormLabelWithCounter label="Dirección" optional current={field.value?.length} max={100} /><FormControl><Input {...field} maxLength={100} /></FormControl></FormItem>
-                                )} />
-                                <FormField control={contactoForm.control} name="horario" render={({ field }) => (
-                                    <FormItem><FormLabelWithCounter label="Horario" optional current={field.value?.length} max={100} /><FormControl><Input {...field} maxLength={100} placeholder="Lun–Vie 9:00 a 18:00" /></FormControl></FormItem>
-                                )} />
-                            </div>
-                        </SectionCard>
-
-                        <SectionCard title="Footer" desc="Texto que aparece al pie de la landing.">
-                            <FormField control={contactoForm.control} name="footer_texto" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Texto del footer" current={field.value?.length} max={300} /><FormControl><Input {...field} maxLength={300} placeholder={`© ${new Date().getFullYear()} ${org.nombre}`} /></FormControl></FormItem>
-                            )} />
-                        </SectionCard>
-
-                        <SectionCard title="Colores de sección">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={contactoForm.control} name="bg_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de fondo</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#fdfbf7'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#fdfbf7" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                                <FormField control={contactoForm.control} name="text_color" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color de texto</FormLabel>
-                                        <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                <input type="color" value={field.value || '#472825'} onChange={e => field.onChange(e.target.value)} className="w-9 h-9 rounded-md border cursor-pointer" />
-                                                <Input {...field} placeholder="#472825" />
-                                            </div>
-                                        </FormControl>
-                                    </FormItem>
-                                )} />
-                            </div>
-                        </SectionCard>
-
-                        <FormActions form={contactoForm} onReset={() => contactoForm.reset()} />
-                    </form>
-                </Form>
-                </div>
-                {previewPanel}
+                    <div className="xl:col-span-5">
+                        <ContactoTab form={contactoForm} onSubmit={onSaveContacto} orgNombre={org.nombre || ''} />
+                    </div>
+                    {previewPanel}
                 </div>
             )}
 
             {/* ── TAB EMAILS ───────────────────────────────────────────────── */}
             {activeTab === 'emails' && (
-                <Form {...emailsForm}>
-                    <form onSubmit={emailsForm.handleSubmit(onSaveEmails)} className="flex flex-col gap-4">
-                        <SectionCard
-                            title="Correo de bienvenida"
-                            desc="Se envía automáticamente al registrarse un candidato."
-                        >
-                            <p className="text-xs text-muted-foreground -mt-2">
-                                Usá <code className="bg-primary/10 text-primary px-1.5 py-0.5 rounded text-xs">[nombre]</code> para personalizar el mensaje.
-                            </p>
-                            <FormField control={emailsForm.control} name="mail_bienvenida_asunto" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Asunto" current={field.value?.length} max={100} /><FormControl><Input {...field} maxLength={100} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={emailsForm.control} name="mail_bienvenida" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Cuerpo del mensaje" current={field.value?.length} max={2000} /><FormControl><Textarea {...field} maxLength={2000} rows={6} className="resize-none font-mono text-xs" /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </SectionCard>
-
-                        <SectionCard
-                            title="Correo de rechazo"
-                            desc="Se envía cuando marcás un candidato como descalificado."
-                        >
-                            <p className="text-xs text-muted-foreground -mt-2">
-                                Usá <code className="bg-primary/10 text-primary px-1.5 py-0.5 rounded text-xs">[nombre]</code> para personalizar el mensaje.
-                            </p>
-                            <FormField control={emailsForm.control} name="mail_rechazo_asunto" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Asunto" current={field.value?.length} max={100} /><FormControl><Input {...field} maxLength={100} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={emailsForm.control} name="mail_rechazo" render={({ field }) => (
-                                <FormItem><FormLabelWithCounter label="Cuerpo del mensaje" current={field.value?.length} max={2000} /><FormControl><Textarea {...field} maxLength={2000} rows={6} className="resize-none font-mono text-xs" /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </SectionCard>
-
-                        <FormActions form={emailsForm} onReset={() => emailsForm.reset()} />
-                    </form>
-                </Form>
+                <EmailsTab form={emailsForm} onSubmit={onSaveEmails} />
             )}
         </div>
     )

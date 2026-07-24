@@ -7,21 +7,25 @@ import { getCurrentUserWithOrg } from "@/lib/services/users"
 import { getActiveJobsByOrg } from "@/lib/queries/jobs"
 import { Users } from "lucide-react"
 import { getTagsByOrg } from "@/lib/data/getTags"
+import { getOrgConfig } from "@/lib/services/configuracion landing/organizacion-server"
 
 export default async function PostulantesPage() {
 
     const currentUser = await getCurrentUserWithOrg()
     const orgId = currentUser?.org_id ?? ''
 
-    const [postulantes, areas, experience, availability, jobs, tags] = await Promise.all([
+    const [postulantes, areas, experience, availability, jobs, tags, org] = await Promise.all([
         getCandidates(),
         getAreas(orgId),
         getExperience(orgId),
         getAvailability(orgId),
         orgId ? getActiveJobsByOrg(orgId) : Promise.resolve([]),
         getTagsByOrg(orgId),
+        getOrgConfig(),
     ])
 
+    const planName = org?.plan?.name ?? 'starter'
+    const hasBulkImport = planName === 'pro' || planName === 'agency'
 
     return (
         <div className="flex flex-col gap-6 p-6">
@@ -47,6 +51,7 @@ export default async function PostulantesPage() {
                 orgId={orgId}
                 jobs={jobs}
                 tags={tags}
+                hasBulkImport={hasBulkImport}
             />
         </div>
     )

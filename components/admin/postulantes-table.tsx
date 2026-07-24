@@ -17,7 +17,7 @@ import {
     getSortedRowModel,
     useReactTable,
 } from "@tanstack/react-table"
-import { ArrowUpDown, ChevronDown, ChevronUp, FileText, Search, UserPlus, Upload, X, Tag, Edit } from "lucide-react"
+import { ArrowUpDown, ChevronDown, ChevronUp, FileText, Search, UserPlus, Upload, X, Tag, Edit, FileSpreadsheet } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
@@ -25,6 +25,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "react-hot-toast"
 import { Loader2 } from "lucide-react"
+import { BulkImportModal } from "@/components/admin/BulkImportModal"
 
 import type { Area, Availability, Experience, Job, Tag as TagType } from "@/types/database"
 import type { Candidates } from "@/types/ui"
@@ -348,13 +349,15 @@ interface PostulantesTableProps {
     orgId: string
     jobs: Job[]
     tags: TagType[]
+    hasBulkImport?: boolean
 }
 
 // ── Componente Principal ───────────────────────────────────────────────────────
 
-export function PostulantesTable({ data, areas, experience, availability, orgId, jobs, tags }: PostulantesTableProps) {
+export function PostulantesTable({ data, areas, experience, availability, orgId, jobs, tags, hasBulkImport = false }: PostulantesTableProps) {
     const router = useRouter()
     const [sheetOpen, setSheetOpen] = useState(false)
+    const [bulkImportOpen, setBulkImportOpen] = useState(false)
     // Estado para el ordenamiento de las columnas
     const [sorting, setSorting] = React.useState<SortingState>([
         { id: "fechaPostulacion", desc: true },
@@ -569,6 +572,27 @@ export function PostulantesTable({ data, areas, experience, availability, orgId,
                     <UserPlus className="size-3.5" />
                     Agregar candidato
                 </Button>
+
+                {/* Botón Importar candidatos — solo Pro/Agency */}
+                <div className="relative">
+                    <Button
+                        id="bulk-import-btn"
+                        size="sm"
+                        variant="outline"
+                        className="h-8 gap-1.5"
+                        onClick={() => hasBulkImport && setBulkImportOpen(true)}
+                        disabled={!hasBulkImport}
+                        title={!hasBulkImport ? 'Disponible en plan Pro y Agency' : undefined}
+                    >
+                        <FileSpreadsheet className="size-3.5" />
+                        Importar candidatos
+                        {!hasBulkImport && (
+                            <span className="text-[9px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded-full font-extrabold uppercase tracking-wider ml-1">
+                                Pro
+                            </span>
+                        )}
+                    </Button>
+                </div>
 
                 <div className="flex-1 h-px sm:hidden" />
                 {/* Búsqueda Global: Filtra por nombre, email, puesto o etiqueta */}
@@ -988,6 +1012,16 @@ export function PostulantesTable({ data, areas, experience, availability, orgId,
                 </Form>
             </SheetContent>
         </Sheet>
+
+        <BulkImportModal
+            open={bulkImportOpen}
+            onClose={() => setBulkImportOpen(false)}
+            onSuccess={() => { setBulkImportOpen(false); router.refresh() }}
+            orgId={orgId}
+            areas={areas}
+            experience={experience}
+            availability={availability}
+        />
         </>
     )
 }

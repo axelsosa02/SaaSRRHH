@@ -12,6 +12,7 @@ export type JobInput = {
     modalidad: string
     localidad: string
     visibility?: boolean
+    fecha_limite: string
 }
 
 export type CandidatesFormValues = {

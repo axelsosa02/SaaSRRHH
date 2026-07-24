@@ -33,6 +33,7 @@ const jobSchema = z.object({
     area: z.string().min(1, "Seleccioná un área"),
     modalidad: z.string().min(1, "Seleccioná una modalidad"),
     localidad: z.string().min(1, "La localidad es requerida"),
+    fecha_limite: z.string().min(1, "La fecha límite es requerida"),
 })
 
 type JobFormValues = z.infer<typeof jobSchema>;
@@ -59,6 +60,7 @@ export function JobForm({ isOpen, onClose, job, onSuccess }: JobsFormProps) {
             area: '',
             modalidad: '',
             localidad: '',
+            fecha_limite: '',
         },
     });
 
@@ -70,6 +72,7 @@ export function JobForm({ isOpen, onClose, job, onSuccess }: JobsFormProps) {
                 area: job.area,
                 modalidad: job.modalidad,
                 localidad: job.localidad,
+                fecha_limite: job.fecha_limite || ''
             });
         } else {
             form.reset({
@@ -78,6 +81,7 @@ export function JobForm({ isOpen, onClose, job, onSuccess }: JobsFormProps) {
                 area: '',
                 modalidad: '',
                 localidad: '',
+                fecha_limite: '',
             });
         }
     }, [job, form, isOpen]);
@@ -229,6 +233,20 @@ export function JobForm({ isOpen, onClose, job, onSuccess }: JobsFormProps) {
                             )}
                         />
 
+                        <FormField
+                            control={form.control}
+                            name="fecha_limite"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Fecha Límite</FormLabel>
+                                    <FormControl>
+                                        <Input type="date" {...field} disabled={loading} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
                         <DialogFooter className="pt-4">
 
                             <div className="flex justify-end gap-3">
@@ -238,7 +256,7 @@ export function JobForm({ isOpen, onClose, job, onSuccess }: JobsFormProps) {
                                 <Button type="submit" disabled={loading}>
                                     {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     {job ? 'Actualizar' : 'Crear'}
-                                    
+
                                 </Button>
                             </div>
                         </DialogFooter>
