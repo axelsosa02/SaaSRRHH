@@ -37,7 +37,7 @@ export default async function JobDetailPage({
                             <div className="shrink-0 p-3 rounded-2xl bg-[#fde4bc] border border-[#d3ab80]/20">
                                 <Briefcase className="size-8 text-[#472825]" />
                             </div>
-                            <h1 className="text-4xl font-bold tracking-tight text-[#472825] break-words flex-1 min-w-0">
+                            <h1 className=" text-2xl md:text-3xl font-bold tracking-tight text-[#472825] wrap-break-word flex-1 min-w-0">
                                 {job.titulo}
                             </h1>
                         </div>

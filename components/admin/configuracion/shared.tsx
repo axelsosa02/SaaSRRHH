@@ -1,7 +1,7 @@
-'use client'
+﻿'use client'
 
 import React, { useState } from 'react'
-import { FormLabel } from '@/components/ui/form'
+import { FormLabel, FormField, FormItem, FormControl } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Loader2, ImageIcon } from 'lucide-react'
@@ -63,9 +63,50 @@ export const FormActions = ({ form, onReset }: { form: any; onReset: () => void 
 )
 
 /**
+ * Campo de color reutilizable: input[type=color] + Input de texto hex sincronizados.
+ * Se usa con react-hook-form via FormField.
+ */
+export const ColorPickerField = ({
+    form,
+    name,
+    label,
+    defaultColor = '#472825',
+    optional = false,
+}: {
+    form: any
+    name: string
+    label: string
+    defaultColor?: string
+    optional?: boolean
+}) => (
+    <FormField
+        control={form.control}
+        name={name}
+        render={({ field }) => (
+            <FormItem>
+                <FormLabel>
+                    {label}{optional && <span className="text-muted-foreground font-normal ml-1">(opcional)</span>}
+                </FormLabel>
+                <FormControl>
+                    <div className="flex items-center gap-2">
+                        <input
+                            type="color"
+                            value={field.value || defaultColor}
+                            onChange={(e) => field.onChange(e.target.value)}
+                            className="w-9 h-9 rounded-md border cursor-pointer shrink-0"
+                        />
+                        <Input {...field} placeholder={defaultColor} />
+                    </div>
+                </FormControl>
+            </FormItem>
+        )}
+    />
+)
+
+/**
  * Campo de imagen con subida desde el dispositivo.
- * Al seleccionar un archivo lo sube a Storage y actualiza el campo del form con la URL pública.
- * También acepta pegar una URL manualmente como fallback.
+ * Al seleccionar un archivo lo sube a Storage y actualiza el campo del form con la URL publica.
+ * Tambien acepta pegar una URL manualmente como fallback.
  */
 export const SectionImageUpload = ({
     value,
@@ -87,7 +128,7 @@ export const SectionImageUpload = ({
             return
         }
         if (file.size > 5 * 1024 * 1024) {
-            toast.error('Máx. 5 MB')
+            toast.error('Max. 5 MB')
             return
         }
         setUploading(true)
@@ -127,7 +168,7 @@ export const SectionImageUpload = ({
                                 <ImageIcon className="h-5 w-5 text-primary" />
                             </div>
                             <p className="text-xs font-medium">Subir imagen</p>
-                            <p className="text-xs text-muted-foreground">PNG · JPG · WEBP · máx. 5 MB</p>
+                            <p className="text-xs text-muted-foreground">PNG . JPG . WEBP . max. 5 MB</p>
                         </div>
                     )}
                 </div>
@@ -148,18 +189,18 @@ export const SectionImageUpload = ({
             <Input
                 value={value}
                 onChange={e => onChange(e.target.value)}
-                placeholder="O pegá una URL externa: https://..."
+                placeholder="O pega una URL externa: https://..."
                 className="text-xs"
             />
 
-            {/* Botón limpiar */}
+            {/* Boton limpiar */}
             {value && (
                 <button
                     type="button"
                     onClick={() => onChange('')}
                     className="text-xs text-muted-foreground hover:text-destructive transition-colors"
                 >
-                    × Quitar imagen
+                    x Quitar imagen
                 </button>
             )}
         </div>

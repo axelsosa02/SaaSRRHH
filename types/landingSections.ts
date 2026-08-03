@@ -1,4 +1,4 @@
-// ─── AGREGAR A types/index.ts ─────────────────────────────────────────────────
+﻿// --- LANDING SECTION TYPES ---------------------------------------------------
 
 export type SectionType =
     | 'hero'
@@ -8,13 +8,15 @@ export type SectionType =
     | 'footer'
     | 'servicios'
 
-// Colores opcionales por sección
+// Colores base por seccion
 interface SectionColors {
-    bg_color?: string   // e.g. "#ffffff"
-    text_color?: string // e.g. "#1a1a1a"
+    bg_color?: string
+    text_color?: string
+    accent_color?: string
 }
 
-// Contenido tipado por sección
+// --- Hero --------------------------------------------------------------------
+
 export interface HeroContent extends SectionColors {
     title: string
     subtitle?: string
@@ -24,7 +26,18 @@ export interface HeroContent extends SectionColors {
     cta_secondary_url?: string
     cta_tertiary_text?: string
     background_image?: string
+    title_color?: string
+    subtitle_color?: string
+    badge_color?: string
+    badge_bg?: string
+    btn_primary_bg?: string
+    btn_primary_text?: string
+    btn_secondary_color?: string
+    bg_overlay_color?: string
+    bg_overlay_opacity?: number
 }
+
+// --- Quienes Somos -----------------------------------------------------------
 
 export interface QuienesSomosCard {
     title: string
@@ -37,8 +50,15 @@ export interface QuienesSomosContent extends SectionColors {
     description_two?: string
     image?: string
     cards: QuienesSomosCard[]
+    title_color?: string
+    heading_color?: string
+    description_color?: string
+    card_bg?: string
+    card_title_color?: string
+    card_text_color?: string
 }
 
+// --- Como Postularse ---------------------------------------------------------
 
 export interface ComoPostularseContent extends SectionColors {
     title: string
@@ -47,18 +67,36 @@ export interface ComoPostularseContent extends SectionColors {
         titulo: string
         descripcion: string
     }[]
+    title_color?: string
+    step_num_color?: string
+    step_title_color?: string
+    step_text_color?: string
+    badge_color?: string
 }
+
+// --- Contacto ----------------------------------------------------------------
 
 export interface ContactoContent extends SectionColors {
     email: string
     telefono?: string
     direccion?: string
     horario?: string
+    badge_color?: string
+    heading_color?: string
+    label_color?: string
+    value_color?: string
+    icon_color?: string
+    icon_bg?: string
+    cta_bg?: string
 }
+
+// --- Footer ------------------------------------------------------------------
 
 export interface FooterContent extends SectionColors {
     texto: string
 }
+
+// --- Servicios ---------------------------------------------------------------
 
 export interface ServiciosItem {
     title: string
@@ -72,9 +110,14 @@ export interface ServiciosContent extends SectionColors {
     title: string
     subtitle?: string
     items: ServiciosItem[]
+    title_color?: string
+    subtitle_color?: string
+    item_title_color?: string
+    item_text_color?: string
+    cta_color?: string
 }
 
-// Unión de todos los content posibles
+// Union de todos los content posibles
 export type SectionContent =
     | HeroContent
     | QuienesSomosContent
@@ -92,5 +135,5 @@ export interface LandingSection {
     is_active: boolean
 }
 
-// Map de secciones — para acceder fácil por tipo
+// Map de secciones
 export type SectionMap = Partial<Record<SectionType, SectionContent>>

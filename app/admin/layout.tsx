@@ -43,7 +43,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
                     planName={planName}
                 />
 
-                <main className="flex-1 min-w-0  overflow-hidden">
+                <main className="flex-1 min-w-0 h-screen overflow-y-auto">
                     <SidebarTrigger />
                     {children}
                 </main>

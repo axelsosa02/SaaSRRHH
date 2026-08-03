@@ -28,13 +28,19 @@ export default function ServicioSection({ content, colorBrand }: ServiciosProps)
         >
             <div className="max-w-md mx-auto sm:max-w-3xl lg:max-w-6xl">
 
-                {/* Encabezado */}
+        {/* Encabezado */}
                 <div className="mb-12 max-w-3xl mx-auto text-center md:mb-16">
-                    <h2 className="text-[#472825] text-3xl font-bold mb-6 md:text-4xl">
+                    <h2
+                        className="text-3xl font-bold mb-6 md:text-4xl"
+                        style={{ color: content.title_color || '#472825' }}
+                    >
                         {content.title}
                     </h2>
                     {content.subtitle && (
-                        <p className="text-base text-slate-600 leading-relaxed">
+                        <p
+                            className="text-base leading-relaxed"
+                            style={{ color: content.subtitle_color || '#64748b' }}
+                        >
                             {content.subtitle}
                         </p>
                     )}
@@ -77,7 +83,7 @@ export default function ServicioSection({ content, colorBrand }: ServiciosProps)
                                                     <a
                                                         href={item.cta_url}
                                                         className="text-xs font-semibold uppercase tracking-wider mb-1 block hover:underline w-fit relative z-20 cursor-pointer"
-                                                        style={{ color: colorBrand }}
+                                                        style={{ color: content.cta_color || colorBrand }}
                                                         onClick={(e) => e.stopPropagation()}
                                                         rel="noopener noreferrer"
                                                         target="_blank"
@@ -87,13 +93,16 @@ export default function ServicioSection({ content, colorBrand }: ServiciosProps)
                                                 ) : (
                                                     <span
                                                         className="text-xs font-semibold uppercase tracking-wider mb-1 block"
-                                                        style={{ color: colorBrand }}
+                                                        style={{ color: content.cta_color || colorBrand }}
                                                     >
                                                         {item.cta_text}
                                                     </span>
                                                 )
                                             )}
-                                            <h3 className="text-base font-semibold text-[#472825] line-clamp-1">
+                                            <h3
+                                                className="text-base font-semibold line-clamp-1"
+                                                style={{ color: content.item_title_color || '#472825' }}
+                                            >
                                                 {item.title}
                                             </h3>
                                         </div>
@@ -123,9 +132,12 @@ export default function ServicioSection({ content, colorBrand }: ServiciosProps)
                                             'sm:h-0 sm:mt-0 group-hover:sm:h-[75px] group-hover:sm:mt-3',
                                         ].join(' ')}
                                     >
-                                        <p className="text-slate-600 text-sm leading-relaxed line-clamp-3">
-                                            {item.description}
-                                        </p>
+                                        <p
+                                                className="text-sm leading-relaxed line-clamp-3"
+                                                style={{ color: content.item_text_color || '#64748b' }}
+                                            >
+                                                {item.description}
+                                            </p>
                                     </div>
 
                                     {/* Hint visual solo en mobile cuando está colapsado */}

@@ -78,6 +78,16 @@ const heroSchema = z.object({
     background_image: z.string().optional(),
     bg_color: z.string().optional(),
     text_color: z.string().optional(),
+    // Per-element colors
+    title_color: z.string().optional(),
+    subtitle_color: z.string().optional(),
+    badge_color: z.string().optional(),
+    badge_bg: z.string().optional(),
+    btn_primary_bg: z.string().optional(),
+    btn_primary_text: z.string().optional(),
+    btn_secondary_color: z.string().optional(),
+    bg_overlay_color: z.string().optional(),
+    bg_overlay_opacity: z.number().min(0).max(100).optional(),
 })
 
 const quienesSomosCardSchema = z.object({
@@ -93,6 +103,13 @@ const quienesSomosSchema = z.object({
     cards: z.array(quienesSomosCardSchema),
     bg_color: z.string().optional(),
     text_color: z.string().optional(),
+    // Per-element colors
+    title_color: z.string().optional(),
+    heading_color: z.string().optional(),
+    description_color: z.string().optional(),
+    card_bg: z.string().optional(),
+    card_title_color: z.string().optional(),
+    card_text_color: z.string().optional(),
 })
 
 const comoPostularseSchema = z.object({
@@ -107,6 +124,12 @@ const comoPostularseSchema = z.object({
     step4_descripcion: z.string().max(200, 'Máximo 200 caracteres').optional(),
     bg_color: z.string().optional(),
     text_color: z.string().optional(),
+    // Per-element colors
+    title_color: z.string().optional(),
+    step_num_color: z.string().optional(),
+    step_title_color: z.string().optional(),
+    step_text_color: z.string().optional(),
+    badge_color: z.string().optional(),
 })
 
 const contactoSchema = z.object({
@@ -117,6 +140,14 @@ const contactoSchema = z.object({
     footer_texto: z.string().max(300, 'Máximo 300 caracteres').optional(),
     bg_color: z.string().optional(),
     text_color: z.string().optional(),
+    // Per-element colors
+    badge_color: z.string().optional(),
+    heading_color: z.string().optional(),
+    label_color: z.string().optional(),
+    value_color: z.string().optional(),
+    icon_color: z.string().optional(),
+    icon_bg: z.string().optional(),
+    cta_bg: z.string().optional(),
 })
 
 const serviciosItemSchema = z.object({
@@ -133,6 +164,12 @@ const serviciosSchema = z.object({
     items: z.array(serviciosItemSchema).min(1, 'Agregá al menos un servicio'),
     bg_color: z.string().optional(),
     text_color: z.string().optional(),
+    // Per-element colors
+    title_color: z.string().optional(),
+    subtitle_color: z.string().optional(),
+    item_title_color: z.string().optional(),
+    item_text_color: z.string().optional(),
+    cta_color: z.string().optional(),
 })
 
 const emailsSchema = z.object({
@@ -247,6 +284,15 @@ export function ConfiguracionClient({ org, sections }: Props) {
             background_image: getStr(hero, 'background_image'),
             bg_color: getStr(hero, 'bg_color') || '#ffffff',
             text_color: getStr(hero, 'text_color') || '#472825',
+            title_color: getStr(hero, 'title_color') || '#472825',
+            subtitle_color: getStr(hero, 'subtitle_color') || '#96786f',
+            badge_color: getStr(hero, 'badge_color') || '#c1a280',
+            badge_bg: getStr(hero, 'badge_bg') || '',
+            btn_primary_bg: getStr(hero, 'btn_primary_bg') || '#472825',
+            btn_primary_text: getStr(hero, 'btn_primary_text') || '#ffffff',
+            btn_secondary_color: getStr(hero, 'btn_secondary_color') || '#472825',
+            bg_overlay_color: getStr(hero, 'bg_overlay_color') || '#000000',
+            bg_overlay_opacity: (hero as any)?.bg_overlay_opacity ?? 0,
         },
     })
 
@@ -266,6 +312,12 @@ export function ConfiguracionClient({ org, sections }: Props) {
             ],
             bg_color: getStr(quienes, 'bg_color') || '#ffffff',
             text_color: getStr(quienes, 'text_color') || '#472825',
+            title_color: getStr(quienes, 'title_color') || '#c1a280',
+            heading_color: getStr(quienes, 'heading_color') || '#472825',
+            description_color: getStr(quienes, 'description_color') || '#96786f',
+            card_bg: getStr(quienes, 'card_bg') || '#fdfbf7',
+            card_title_color: getStr(quienes, 'card_title_color') || '#472825',
+            card_text_color: getStr(quienes, 'card_text_color') || '#96786f',
         },
     })
 
@@ -290,6 +342,11 @@ export function ConfiguracionClient({ org, sections }: Props) {
             step4_descripcion: como?.steps?.[3]?.descripcion || '',
             bg_color: getStr(como, 'bg_color') || '',
             text_color: getStr(como, 'text_color') || '',
+            title_color: getStr(como, 'title_color') || '#472825',
+            step_num_color: getStr(como, 'step_num_color') || '#c1a280',
+            step_title_color: getStr(como, 'step_title_color') || '#472825',
+            step_text_color: getStr(como, 'step_text_color') || '#96786f',
+            badge_color: getStr(como, 'badge_color') || '#c1a280',
         },
     })
 
@@ -307,6 +364,11 @@ export function ConfiguracionClient({ org, sections }: Props) {
                 ],
             bg_color: getStr(servicios, 'bg_color') || '#fdfbf7',
             text_color: getStr(servicios, 'text_color') || '#472825',
+            title_color: getStr(servicios, 'title_color') || '#472825',
+            subtitle_color: getStr(servicios, 'subtitle_color') || '#64748b',
+            item_title_color: getStr(servicios, 'item_title_color') || '#472825',
+            item_text_color: getStr(servicios, 'item_text_color') || '#64748b',
+            cta_color: getStr(servicios, 'cta_color') || '#472825',
         },
     })
 
@@ -326,6 +388,13 @@ export function ConfiguracionClient({ org, sections }: Props) {
             footer_texto: getStr(footer, 'texto'),
             bg_color: getStr(contacto, 'bg_color') || '#fdfbf7',
             text_color: getStr(contacto, 'text_color') || '#472825',
+            badge_color: getStr(contacto, 'badge_color') || '#c1a280',
+            heading_color: getStr(contacto, 'heading_color') || '#472825',
+            label_color: getStr(contacto, 'label_color') || '#472825',
+            value_color: getStr(contacto, 'value_color') || '#96786f',
+            icon_color: getStr(contacto, 'icon_color') || '#c1a280',
+            icon_bg: getStr(contacto, 'icon_bg') || '#ffffff',
+            cta_bg: getStr(contacto, 'cta_bg') || '#472825',
         },
     })
 
@@ -363,6 +432,11 @@ export function ConfiguracionClient({ org, sections }: Props) {
         ],
         bg_color: comoPostularseWatch.bg_color,
         text_color: comoPostularseWatch.text_color,
+        title_color: comoPostularseWatch.title_color,
+        step_num_color: comoPostularseWatch.step_num_color,
+        step_title_color: comoPostularseWatch.step_title_color,
+        step_text_color: comoPostularseWatch.step_text_color,
+        badge_color: comoPostularseWatch.badge_color,
     }
 
     // ── MANEJADORES DE GUARDADO (Handlers) ────────────────────────────────────
@@ -411,7 +485,9 @@ export function ConfiguracionClient({ org, sections }: Props) {
                 { numero: 3, titulo: data.step3_titulo, descripcion: data.step3_descripcion },
                 ...(data.step4_titulo ? [{ numero: 4, titulo: data.step4_titulo, descripcion: data.step4_descripcion || '' }] : []),
             ]
-            await upsertSection('como_postularse', { title: data.title, steps, bg_color: data.bg_color, text_color: data.text_color }, 3)
+            const { step1_titulo, step1_descripcion, step2_titulo, step2_descripcion,
+                step3_titulo, step3_descripcion, step4_titulo, step4_descripcion, ...rest } = data
+            await upsertSection('como_postularse', { ...rest, steps }, 3)
             toast.success('Pasos guardados')
         } catch { toast.error('Error al guardar') }
     }
@@ -435,6 +511,13 @@ export function ConfiguracionClient({ org, sections }: Props) {
                     horario: data.horario,
                     bg_color: data.bg_color,
                     text_color: data.text_color,
+                    badge_color: data.badge_color,
+                    heading_color: data.heading_color,
+                    label_color: data.label_color,
+                    value_color: data.value_color,
+                    icon_color: data.icon_color,
+                    icon_bg: data.icon_bg,
+                    cta_bg: data.cta_bg,
                 }, 4),
                 upsertSection('footer', { texto: data.footer_texto || '' }, 5),
             ])
@@ -471,8 +554,8 @@ export function ConfiguracionClient({ org, sections }: Props) {
     }
 
     const previewPanel = useMemo(() => isPreviewTab(activeTab) ? (
-        <div className="hidden xl:block xl:col-span-5 relative">
-            <div className="sticky top-6 h-[calc(100vh-6rem)] flex flex-col border rounded-2xl shadow-lg overflow-hidden bg-white">
+        <div className="hidden xl:flex xl:col-span-5 flex-col">
+            <div className="sticky top-0 h-[calc(100vh-11rem)] flex flex-col border rounded-2xl shadow-lg overflow-hidden bg-white">
                 <SectionPreview
                     activeTab={activeTab as PreviewTabType}
                     heroData={heroWatch as any}
@@ -487,130 +570,115 @@ export function ConfiguracionClient({ org, sections }: Props) {
         </div>
     ) : null, [activeTab, heroWatch, quienesSomosWatch, comoPostularsePreviewData, serviciosWatch, contactoWatch, org.slug, org.color_primario]) // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Tabs que tienen panel de preview (2 columnas)
+    const isPreviewActive = isPreviewTab(activeTab)
+
+    // Funcion que devuelve el formulario del tab activo
+    const formContent = (() => {
+        if (activeTab === 'general') return (
+            <GeneralTab
+                generalForm={generalForm}
+                onSaveGeneral={onSaveGeneral}
+                logoUrl={logoUrl ?? ''}
+                uploadingLogo={uploadingLogo}
+                handleLogoUpload={handleLogoUpload}
+                isNavRestricted={isNavRestricted}
+                navItemsSelected={navItemsSelected}
+                setNavItemsSelected={setNavItemsSelected}
+                onSaveNavItems={onSaveNavItems}
+                savingNav={savingNav}
+                cobroPostulacion={cobroPostulacion}
+                setCobroPostulacion={setCobroPostulacion}
+                montoPostulacion={montoPostulacion}
+                setMontoPostulacion={setMontoPostulacion}
+                savingCobro={savingCobro}
+                setSavingCobro={setSavingCobro}
+                updateOrgPago={updateOrgPago}
+                mpConnected={mpConnected}
+                mpUserId={mpUserId}
+                generatingLink={generatingLink}
+                setGeneratingLink={setGeneratingLink}
+                generatedLink={generatedLink}
+                setGeneratedLink={setGeneratedLink}
+            />
+        )
+        if (activeTab === 'hero' && !isTabRestricted('hero'))
+            return <HeroTab form={heroForm} onSubmit={onSaveHero} />
+        if (activeTab === 'quienes_somos' && !isTabRestricted('quienes_somos'))
+            return <QuienesSomosTab form={quienesSomosForm} onSubmit={onSaveQuienesSomos} />
+        if (activeTab === 'como_postularse' && !isTabRestricted('como_postularse'))
+            return <ComoPostularseTab form={comoPostularseForm} onSubmit={onSaveComoPostularse} />
+        if (activeTab === 'servicios' && !isTabRestricted('servicios'))
+            return <ServiciosTab form={serviciosForm} onSubmit={onSaveServicios} />
+        if (activeTab === 'contacto' && !isTabRestricted('contacto'))
+            return <ContactoTab form={contactoForm} onSubmit={onSaveContacto} orgNombre={org.nombre || ''} />
+        if (activeTab === 'emails')
+            return <EmailsTab form={emailsForm} onSubmit={onSaveEmails} />
+        return null
+    })()
+
     return (
-        <div className="flex flex-col gap-6 p-6">
+        <div className="flex flex-col h-[calc(100vh-2.5rem)]">
 
-            {/* Header */}
-            <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Settings className="h-4 w-4" />
+            {/* Header + tabs: area fija que NO hace scroll */}
+            <div className="flex flex-col gap-4 p-6 pb-0 shrink-0">
+                <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Settings className="h-4 w-4" />
+                    </div>
+                    <div>
+                        <h1 className="text-xl font-semibold tracking-tight">Configuración</h1>
+                        <p className="text-sm text-muted-foreground">Personalizá tu organización y la landing page pública</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 className="text-xl font-semibold tracking-tight">Configuración</h1>
-                    <p className="text-sm text-muted-foreground">Personalizá tu organización y la landing page pública</p>
+
+                <div className="flex flex-wrap gap-1 bg-muted border rounded-lg p-1 w-fit">
+                    {TABS.map(tab => {
+                        const restricted = isTabRestricted(tab.id)
+                        return (
+                            <button
+                                key={tab.id}
+                                disabled={restricted}
+                                onClick={() => !restricted && setActiveTab(tab.id)}
+                                className={cn(
+                                    'px-4 py-1.5 text-sm rounded-md transition-colors flex items-center gap-1.5',
+                                    activeTab === tab.id
+                                        ? 'bg-background text-foreground font-medium shadow-sm border'
+                                        : 'text-muted-foreground hover:text-foreground',
+                                    restricted && 'opacity-60 cursor-not-allowed hover:text-muted-foreground'
+                                )}
+                            >
+                                {tab.label}
+                                {restricted && (
+                                    <span className="text-[9px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded-full font-extrabold uppercase tracking-wider">
+                                        Pro
+                                    </span>
+                                )}
+                            </button>
+                        )
+                    })}
                 </div>
             </div>
 
-            <div className="flex flex-wrap gap-1 bg-muted border rounded-lg p-1 w-fit">
-                {TABS.map(tab => {
-                    const restricted = isTabRestricted(tab.id)
-                    return (
-                        <button
-                            key={tab.id}
-                            disabled={restricted}
-                            onClick={() => !restricted && setActiveTab(tab.id)}
-                            className={cn(
-                                'px-4 py-1.5 text-sm rounded-md transition-colors flex items-center gap-1.5',
-                                activeTab === tab.id
-                                    ? 'bg-background text-foreground font-medium shadow-sm border'
-                                    : 'text-muted-foreground hover:text-foreground',
-                                restricted && 'opacity-60 cursor-not-allowed hover:text-muted-foreground'
-                            )}
-                        >
-                            {tab.label}
-                            {restricted && (
-                                <span className="text-[9px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded-full font-extrabold uppercase tracking-wider">
-                                    Pro
-                                </span>
-                            )}
-                        </button>
-                    )
-                })}
+            {/* Contenido: ocupa el resto de la pantalla */}
+            <div className="flex-1 min-h-0 p-6 pt-4">
+                {isPreviewActive ? (
+                    // Layout de 2 columnas para tabs con preview
+                    <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 h-full">
+                        {/* Columna izquierda: SOLO esta columna hace scroll */}
+                        <div className="xl:col-span-5 h-full overflow-y-auto pr-1 pb-6">
+                            {formContent}
+                        </div>
+                        {/* Columna derecha: preview fija */}
+                        {previewPanel}
+                    </div>
+                ) : (
+                    // Layout simple sin preview — scroll normal del contenedor padre
+                    <div className="overflow-y-auto h-full pb-6">
+                        {formContent}
+                    </div>
+                )}
             </div>
-
-            {/* ── TAB GENERAL ──────────────────────────────────────────────── */}
-            {activeTab === 'general' && (
-                <GeneralTab
-                    generalForm={generalForm}
-                    onSaveGeneral={onSaveGeneral}
-                    logoUrl={logoUrl ?? ''}
-                    uploadingLogo={uploadingLogo}
-                    handleLogoUpload={handleLogoUpload}
-                    isNavRestricted={isNavRestricted}
-                    navItemsSelected={navItemsSelected}
-                    setNavItemsSelected={setNavItemsSelected}
-                    onSaveNavItems={onSaveNavItems}
-                    savingNav={savingNav}
-                    cobroPostulacion={cobroPostulacion}
-                    setCobroPostulacion={setCobroPostulacion}
-                    montoPostulacion={montoPostulacion}
-                    setMontoPostulacion={setMontoPostulacion}
-                    savingCobro={savingCobro}
-                    setSavingCobro={setSavingCobro}
-                    updateOrgPago={updateOrgPago}
-                    mpConnected={mpConnected}
-                    mpUserId={mpUserId}
-                    generatingLink={generatingLink}
-                    setGeneratingLink={setGeneratingLink}
-                    generatedLink={generatedLink}
-                    setGeneratedLink={setGeneratedLink}
-                />
-            )}
-
-            {/* ── TAB HERO ─────────────────────────────────────────────────── */}
-            {activeTab === 'hero' && !isTabRestricted('hero') && (
-                <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                    <div className="xl:col-span-5">
-                        <HeroTab form={heroForm} onSubmit={onSaveHero} />
-                    </div>
-                    {previewPanel}
-                </div>
-            )}
-
-            {/* ── TAB QUIÉNES SOMOS ────────────────────────────────────────── */}
-            {activeTab === 'quienes_somos' && !isTabRestricted('quienes_somos') && (
-                <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                    <div className="xl:col-span-5">
-                        <QuienesSomosTab form={quienesSomosForm} onSubmit={onSaveQuienesSomos} />
-                    </div>
-                    {previewPanel}
-                </div>
-            )}
-
-            {/* ── TAB CÓMO POSTULARSE ──────────────────────────────────────── */}
-            {activeTab === 'como_postularse' && !isTabRestricted('como_postularse') && (
-                <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                    <div className="xl:col-span-5">
-                        <ComoPostularseTab form={comoPostularseForm} onSubmit={onSaveComoPostularse} />
-                    </div>
-                    {previewPanel}
-                </div>
-            )}
-
-            {/* ── TAB SERVICIOS ────────────────────────────────────────────── */}
-            {activeTab === 'servicios' && !isTabRestricted('servicios') && (
-                <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                    <div className="xl:col-span-5">
-                        <ServiciosTab form={serviciosForm} onSubmit={onSaveServicios} />
-                    </div>
-                    {previewPanel}
-                </div>
-            )}
-
-            {/* ── TAB CONTACTO ─────────────────────────────────────────────── */}
-            {activeTab === 'contacto' && !isTabRestricted('contacto') && (
-                <div className="grid grid-cols-1 xl:grid-cols-10 gap-6 items-start">
-                    <div className="xl:col-span-5">
-                        <ContactoTab form={contactoForm} onSubmit={onSaveContacto} orgNombre={org.nombre || ''} />
-                    </div>
-                    {previewPanel}
-                </div>
-            )}
-
-            {/* ── TAB EMAILS ───────────────────────────────────────────────── */}
-            {activeTab === 'emails' && (
-                <EmailsTab form={emailsForm} onSubmit={onSaveEmails} />
-            )}
         </div>
     )
 }
