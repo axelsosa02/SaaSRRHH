@@ -36,7 +36,7 @@ export function VacantesSection({ jobs, slug, colorBrand }: VacantesSectionProps
                                     <div className="p-3 rounded-2xl bg-[#c1a280]/10 border border-[#c1a280]/20 group-hover:bg-[#c1a280]/20 transition-colors">
                                         <Briefcase className="size-6 text-[#472825]" />
                                     </div>
-                                    <h3 className="text-2xl font-bold text-[#472825] group-hover:text-[#c1a280] transition-colors">
+                                    <h3 className="text-xl md:text-2xl font-bold text-[#472825] group-hover:text-[#c1a280] transition-colors">
                                         {job.titulo}
                                     </h3>
                                 </div>

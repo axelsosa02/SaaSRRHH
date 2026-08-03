@@ -51,7 +51,7 @@ export default function ServicioSection({ content, colorBrand }: ServiciosProps)
                                 className="block rounded-2xl overflow-hidden relative group before:absolute before:inset-0 before:z-10 before:bg-black/10"
                             >
                                 {/* Imagen de fondo */}
-                                <div className="w-full aspect-[119/128]">
+                                <div className="w-full aspect-119/128">
                                     {item.image ? (
                                         <img
                                             src={item.image}
@@ -60,7 +60,7 @@ export default function ServicioSection({ content, colorBrand }: ServiciosProps)
                                             loading="lazy"
                                         />
                                     ) : (
-                                        <div className="w-full h-full bg-gradient-to-br from-[#c1a280]/30 to-[#472825]/20 flex items-center justify-center">
+                                        <div className="w-full h-full bg-linear-to-br from-[#c1a280]/30 to-[#472825]/20 flex items-center justify-center">
                                             <span className="text-5xl text-[#c1a280]/40 font-bold select-none">
                                                 {index + 1}
                                             </span>
@@ -73,12 +73,25 @@ export default function ServicioSection({ content, colorBrand }: ServiciosProps)
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="flex-1 min-w-0">
                                             {item.cta_text && (
-                                                <span
-                                                    className="text-xs font-semibold uppercase tracking-wider mb-1 block"
-                                                    style={{ color: colorBrand }}
-                                                >
-                                                    {item.cta_text}
-                                                </span>
+                                                item.cta_url ? (
+                                                    <a
+                                                        href={item.cta_url}
+                                                        className="text-xs font-semibold uppercase tracking-wider mb-1 block hover:underline w-fit relative z-20 cursor-pointer"
+                                                        style={{ color: colorBrand }}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        rel="noopener noreferrer"
+                                                        target="_blank"
+                                                    >
+                                                        {item.cta_text}
+                                                    </a>
+                                                ) : (
+                                                    <span
+                                                        className="text-xs font-semibold uppercase tracking-wider mb-1 block"
+                                                        style={{ color: colorBrand }}
+                                                    >
+                                                        {item.cta_text}
+                                                    </span>
+                                                )
                                             )}
                                             <h3 className="text-base font-semibold text-[#472825] line-clamp-1">
                                                 {item.title}
@@ -90,7 +103,7 @@ export default function ServicioSection({ content, colorBrand }: ServiciosProps)
                                             type="button"
                                             aria-label={isExpanded ? 'Ocultar descripción' : 'Ver descripción'}
                                             onClick={() => toggleCard(index)}
-                                            className="sm:hidden flex-shrink-0 w-7 h-7 rounded-full bg-white/70 border border-slate-200 flex items-center justify-center transition-transform duration-300 mt-0.5"
+                                            className="sm:hidden shrink-0 w-7 h-7 rounded-full bg-white/70 border border-slate-200 flex items-center justify-center transition-transform duration-300 mt-0.5"
                                             style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
                                         >
                                             <ChevronDown className="size-4 text-[#472825]" />
