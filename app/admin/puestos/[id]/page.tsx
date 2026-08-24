@@ -223,14 +223,14 @@ export default function KanbanPage() {
             </div>
 
             {/* Kanban board */}
-            <div className="flex-1 overflow-x-auto p-6">
+            <div className="flex-1 overflow-x-auto p-6 min-h-0">
                 <DndContext
                     sensors={sensors}
                     onDragStart={handleDragStart}
                     onDragOver={handleDragOver}
                     onDragEnd={handleDragEnd}
                 >
-                    <div className="flex gap-4 h-full p-6 min-w-max">
+                    <div className="flex gap-4 h-full min-w-max">
                         {COLUMNAS.map(col => {
                             const colCandidates = getCandidatesByEstado(col.id)
                             return (

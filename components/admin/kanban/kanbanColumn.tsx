@@ -21,23 +21,24 @@ export function KanbanColumn({ id, label, colorClass, candidates, jobId, onRemov
     return (
         <div
             className={cn(
-                'flex flex-col w-[280px] shrink-0 rounded-xl border bg-card border-t-4 transition-colors',
+                'flex flex-col w-[280px] shrink-0 rounded-xl border bg-card border-t-4 transition-colors overflow-hidden',
                 colorClass,
                 isOver && 'ring-2 ring-primary/30'
             )}
+            style={{ maxHeight: '80vh' }}
         >
             {/* Header de la columna */}
-            <div className="flex items-center justify-between px-3 py-2.5 border-b">
+            <div className="flex items-center justify-between px-3 py-2.5 border-b shrink-0">
                 <span className="text-sm font-medium">{label}</span>
                 <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
                     {candidates.length}
                 </span>
             </div>
 
-            {/* Cards */}
+            {/* Cards con scroll vertical */}
             <div
                 ref={setNodeRef}
-                className="flex flex-col gap-2 p-2 flex-1 min-h-[120px]"
+                className="flex flex-col gap-2 p-2 flex-1 min-h-[120px] overflow-y-auto kanban-scroll"
             >
                 {candidates.map(jc => (
                     <KanbanCard
