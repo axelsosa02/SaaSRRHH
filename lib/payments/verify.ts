@@ -1,7 +1,7 @@
 import { Payment } from 'mercadopago'
 import { mpClient, getMpClient } from './client'
 
-export type PaymentStatus = 'approved' | 'pending' | 'rejected' | 'cancelled' | 'refunded' | 'in_process' | 'in_mediation' | 'charged_back'
+export type PaymentStatus = 'approved' | 'pending' | 'rejected' | 'cancelled' | 'refunded' | 'in_process' | 'in_mediation' | 'charged_back' | 'expirado'
 
 export interface VerifiedPayment {
     id: number
