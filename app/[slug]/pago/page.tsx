@@ -38,7 +38,7 @@ export default async function PagoPage({
         console.log('[pago] Detectado redirect de MP con payment_id:', mpPaymentId, 'token:', mpToken, 'status:', mpStatus)
 
         // Si el status indica que pagó (o está en proceso), aprobamos y redirigimos
-        if (mpStatus === 'approved' || mpStatus === 'in_process' || mpStatus === 'pending' || mpStatus === 'null') {
+        if (mpStatus === 'approved' || mpStatus === 'in_process' || mpStatus === 'pending') {
             try {
                 // Intentamos verificar contra la API de MP
                 let accessToken: string | undefined
@@ -56,7 +56,11 @@ export default async function PagoPage({
                 }
 
                 // Aprobamos el token en nuestra DB
-                await approvePaymentToken({ token: mpToken, mpPaymentId })
+                // Sanear el mpPaymentId: MP a veces manda "null", "undefined" o strings vacíos
+                const sanitizedPaymentId = mpPaymentId && mpPaymentId !== 'null' && mpPaymentId !== 'undefined'
+                    ? mpPaymentId
+                    : 'mp-redirect-sin-id'
+                await approvePaymentToken({ token: mpToken, mpPaymentId: sanitizedPaymentId })
                 console.log('[pago] Token aprobado, redirigiendo al formulario')
 
                 // Redirigimos al formulario

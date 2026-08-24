@@ -85,7 +85,13 @@ export default async function PagoSuccessPage({
             (payment.isApproved || payment.status === 'in_process' || payment.status === 'pending') &&
             payment.transactionAmount === expectedMonto
         ) {
-            await approvePaymentToken({ token, mpPaymentId: payment_id })
+            await approvePaymentToken({
+                token,
+                // Sanear payment_id: MP puede mandar "null" o "undefined" como string
+                mpPaymentId: payment_id && payment_id !== 'null' && payment_id !== 'undefined'
+                    ? payment_id
+                    : 'mp-redirect-sin-id',
+            })
             paymentApproved = true
             console.log('[pago/success] Token aprobado exitosamente')
         } else {
@@ -103,7 +109,12 @@ export default async function PagoSuccessPage({
         if (status === 'approved' || status === 'in_process' || status === 'pending') {
             console.warn('[pago/success] FALLBACK: Aprobando token por status de redirect:', status)
             try {
-                await approvePaymentToken({ token, mpPaymentId: payment_id })
+                await approvePaymentToken({
+                    token,
+                    mpPaymentId: payment_id && payment_id !== 'null' && payment_id !== 'undefined'
+                        ? payment_id
+                        : 'mp-redirect-sin-id',
+                })
                 paymentApproved = true
             } catch (approveError) {
                 console.error('[pago/success] Error en fallback de aprobación:', approveError)
