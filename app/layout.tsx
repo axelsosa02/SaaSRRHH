@@ -40,7 +40,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="es-AR"
       className={`${poppins.variable} ${poppins.className} h-full antialiased dark `}
     >
       <AuthProvider>
