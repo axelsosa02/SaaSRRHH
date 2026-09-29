@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/admin/sidebar"
 import { createClientServer } from '@/lib/supabase/server'
@@ -8,6 +9,10 @@ type OrganizationWithPlan = {
     plans: {
         display_name: string
     } | null
+}
+
+export const metadata: Metadata = {
+    robots: { index: false, follow: false },
 }
 
 export default async function Layout({ children }: { children: React.ReactNode }) {

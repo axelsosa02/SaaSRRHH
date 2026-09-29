@@ -1,9 +1,57 @@
+import type { Metadata } from 'next'
 import { getOrganizationBySlug } from '@/lib/queries/organizations'
 import { getPublicJobByIdForOrg } from '@/lib/queries/jobs'
 import { notFound } from 'next/navigation'
+import { SITE_URL } from '@/lib/config/site'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { MapPin, Clock, Briefcase, ChevronLeft, Send } from 'lucide-react'
+
+function sanitizeMetadataDescription(value: string, maxLength = 160) {
+    const text = value
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&[a-zA-Z0-9#]+;/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+
+    if (text.length <= maxLength) return text
+
+    return `${text.slice(0, maxLength - 1).trimEnd()}…`
+}
+
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ slug: string; id: string }>
+}): Promise<Metadata> {
+    const { slug, id } = await params
+    const org = await getOrganizationBySlug(slug)
+
+    if (!org) {
+        return {
+            title: 'Vacante no disponible',
+            robots: { index: false, follow: false },
+        }
+    }
+
+    const job = await getPublicJobByIdForOrg(id, org.id)
+    if (!job) {
+        return {
+            title: 'Vacante no disponible',
+            robots: { index: false, follow: false },
+        }
+    }
+
+    const sourceDescription = job.descripcion || `Vacante de ${job.titulo} en ${org.nombre}.`
+
+    return {
+        title: `${job.titulo} en ${org.nombre}`,
+        description: sanitizeMetadataDescription(sourceDescription),
+        alternates: {
+            canonical: new URL(`/${slug}/vacantes/${id}`, SITE_URL).toString(),
+        },
+    }
+}
 
 export default async function JobDetailPage({
     params,

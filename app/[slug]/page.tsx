@@ -1,6 +1,8 @@
+import type { Metadata } from 'next'
 import { getOrganizationBySlug } from '@/lib/queries/organizations'
 import { getActiveJobsByOrg } from '@/lib/queries/jobs'
 import { notFound, redirect } from 'next/navigation'
+import { SITE_URL } from '@/lib/config/site'
 
 // Importación de componentes de la landing
 import { HeroSection } from '@/components/landing/HeroSection'
@@ -21,6 +23,47 @@ import {
     ServiciosContent
 } from '@/types/landingSections'
 import ServicioSection from '@/components/landing/Servicios'
+
+function sanitizeMetadataDescription(value: string, maxLength = 160) {
+    const text = value
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&[a-zA-Z0-9#]+;/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+
+    if (text.length <= maxLength) return text
+
+    return `${text.slice(0, maxLength - 1).trimEnd()}…`
+}
+
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+    const { slug } = await params
+    const org = await getOrganizationBySlug(slug)
+
+    if (!org) {
+        return {
+            title: 'Organización no disponible',
+            robots: { index: false, follow: false },
+        }
+    }
+
+    const sections = org.landing_sections as LandingSection[]
+    const hero = sections.find(section => section.type === 'hero' && section.is_active)
+    const heroContent = hero?.content as HeroContent | undefined
+    const sourceDescription = heroContent?.subtitle || heroContent?.title || `Conocé las oportunidades laborales de ${org.nombre}.`
+
+    return {
+        title: org.nombre,
+        description: sanitizeMetadataDescription(sourceDescription),
+        alternates: {
+            canonical: new URL(`/${slug}`, SITE_URL).toString(),
+        },
+    }
+}
 
 export default async function Page({ params, }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params

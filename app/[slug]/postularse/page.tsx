@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getOrganizationBySlug } from '@/lib/queries/organizations'
 import { getActiveJobsByOrg } from '@/lib/queries/jobs'
 import { notFound, redirect } from 'next/navigation'
@@ -6,6 +7,10 @@ import { getAreas } from '@/lib/services/areas/getAreas'
 import { getExperience } from '@/lib/services/experiencia/getExperience'
 import { getAvailability } from '@/lib/services/disponibilidad/getAvailability'
 import { isTokenValid, createFreeToken } from '@/lib/payments/tokens'
+
+export const metadata: Metadata = {
+    robots: { index: false, follow: false },
+}
 
 export default async function PostularsePage({
     params,

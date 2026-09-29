@@ -31,8 +31,23 @@ const poppins = Poppins({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Flow ATS",
-  description: "Sistema de gestión de talento humano",
+  title: {
+    default: "FlowATS | Software de selección de personal",
+    template: "%s | FlowATS",
+  },
+  description:
+    "FlowATS es el software de selección de personal para gestionar candidatos, vacantes y procesos de contratación desde un solo lugar.",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
 };
 
 export default function RootLayout({
