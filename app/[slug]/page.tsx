@@ -3,6 +3,7 @@ import { getOrganizationBySlug } from '@/lib/queries/organizations'
 import { getActiveJobsByOrg } from '@/lib/queries/jobs'
 import { notFound, redirect } from 'next/navigation'
 import { SITE_URL } from '@/lib/config/site'
+import { JsonLd, sanitizeJsonLdText } from '@/components/seo/JsonLd'
 
 // Importación de componentes de la landing
 import { HeroSection } from '@/components/landing/HeroSection'
@@ -25,11 +26,7 @@ import {
 import ServicioSection from '@/components/landing/Servicios'
 
 function sanitizeMetadataDescription(value: string, maxLength = 160) {
-    const text = value
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/&[a-zA-Z0-9#]+;/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
+    const text = sanitizeJsonLdText(value)
 
     if (text.length <= maxLength) return text
 
@@ -89,6 +86,16 @@ export default async function Page({ params, }: { params: Promise<{ slug: string
     const getSection = (type: string) => sections.find(s => s.type === type && s.is_active)
 
     const colorBrand = '#c1a280'
+    const organizationUrl = new URL(`/${slug}`, SITE_URL).toString()
+    const organizationJsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: sanitizeJsonLdText(org.nombre),
+        url: organizationUrl,
+        ...(org.logo_url && { logo: org.logo_url }),
+        ...(org.email_contacto && { email: sanitizeJsonLdText(org.email_contacto) }),
+        ...(org.whatsapp && { telephone: sanitizeJsonLdText(org.whatsapp) }),
+    }
 
     // Orden visual deseado de las secciones (independiente del campo `order` en DB)
     const SECTION_ORDER: Record<string, number> = {
@@ -101,7 +108,9 @@ export default async function Page({ params, }: { params: Promise<{ slug: string
     }
 
     return (
-        <div className="flex flex-col w-full">
+        <>
+            <JsonLd data={organizationJsonLd} />
+            <div className="flex flex-col w-full">
             {/* Renderizado dinámico de secciones */}
             {sections
                 .filter(s => s.is_active)
@@ -167,6 +176,7 @@ export default async function Page({ params, }: { params: Promise<{ slug: string
                     nombre={org.nombre}
                 />
             )}
-        </div>
+            </div>
+        </>
     )
 }

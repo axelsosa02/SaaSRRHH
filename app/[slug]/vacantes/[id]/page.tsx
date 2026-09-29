@@ -3,16 +3,13 @@ import { getOrganizationBySlug } from '@/lib/queries/organizations'
 import { getPublicJobByIdForOrg } from '@/lib/queries/jobs'
 import { notFound } from 'next/navigation'
 import { SITE_URL } from '@/lib/config/site'
+import { JsonLd, sanitizeJsonLdText } from '@/components/seo/JsonLd'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { MapPin, Clock, Briefcase, ChevronLeft, Send } from 'lucide-react'
 
 function sanitizeMetadataDescription(value: string, maxLength = 160) {
-    const text = value
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/&[a-zA-Z0-9#]+;/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
+    const text = sanitizeJsonLdText(value)
 
     if (text.length <= maxLength) return text
 
@@ -67,9 +64,29 @@ export default async function JobDetailPage({
     if (!job) return notFound()
 
     const colorBrand = org.color_primario || '#472825'
+    const organizationUrl = new URL(`/${slug}`, SITE_URL).toString()
+    const jobUrl = new URL(`/${slug}/vacantes/${id}`, SITE_URL).toString()
+    const jobPostingJsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'JobPosting',
+        title: sanitizeJsonLdText(job.titulo),
+        description: sanitizeJsonLdText(job.descripcion || `Vacante de ${job.titulo} en ${org.nombre}.`),
+        url: jobUrl,
+        ...(job.created_at && { datePosted: job.created_at }),
+        ...(job.fecha_limite && { validThrough: job.fecha_limite }),
+        hiringOrganization: {
+            '@type': 'Organization',
+            name: sanitizeJsonLdText(org.nombre),
+            url: organizationUrl,
+            ...(org.logo_url && { logo: org.logo_url }),
+        },
+        directApply: true,
+    }
 
     return (
-        <div className="max-w-7xl mx-auto py-12 px-4 lg:py-20">
+        <>
+            <JsonLd data={jobPostingJsonLd} />
+            <div className="max-w-7xl mx-auto py-12 px-4 lg:py-20">
             <Link
                 href={`/${slug}`}
                 className="inline-flex items-center gap-2 text-sm text-[#96786f] hover:text-[#472825] transition-colors mb-8"
@@ -139,6 +156,7 @@ export default async function JobDetailPage({
                     </div>
                 </div>
             </div>
-        </div>
+            </div>
+        </>
     )
 }

@@ -8,21 +8,37 @@ import Navbar from "@/components/webATS/Navbar";
 import Precios from "@/components/webATS/Precios";
 import Problematica from "@/components/webATS/Problematica";
 import UsarFlowATS from "@/components/webATS/UsarFlowATS";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { SITE_URL } from "@/lib/config/site";
+
+const flowAtsJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "FlowATS",
+  url: SITE_URL,
+  description:
+    "FlowATS es el software de selección de personal para gestionar candidatos, vacantes y procesos de contratación desde un solo lugar.",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+};
 
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 font-sans dark:bg-black">
-      <Navbar />
-      <Hero />
-      <Problematica />
-      <UsarFlowATS />
-      <ComoFunciona />
-      <Funcionalidades />
-      <Precios />
-      <FAQ />
-      <Contacto />
-      <Footer />
-    </div>
+    <>
+      <JsonLd data={flowAtsJsonLd} />
+      <div className="flex flex-col flex-1 font-sans dark:bg-black">
+        <Navbar />
+        <Hero />
+        <Problematica />
+        <UsarFlowATS />
+        <ComoFunciona />
+        <Funcionalidades />
+        <Precios />
+        <FAQ />
+        <Contacto />
+        <Footer />
+      </div>
+    </>
   );
 }
