@@ -1,5 +1,5 @@
 import { getOrganizationBySlug } from '@/lib/queries/organizations'
-import { getJobById } from '@/lib/queries/jobs'
+import { getPublicJobByIdForOrg } from '@/lib/queries/jobs'
 import { notFound } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
@@ -13,9 +13,10 @@ export default async function JobDetailPage({
     const { slug, id } = await params
 
     const org = await getOrganizationBySlug(slug)
-    const job = await getJobById(id)
+    if (!org) return notFound()
 
-    if (!org || !job) return notFound()
+    const job = await getPublicJobByIdForOrg(id, org.id)
+    if (!job) return notFound()
 
     const colorBrand = org.color_primario || '#472825'
 

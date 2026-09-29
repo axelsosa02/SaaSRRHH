@@ -11,6 +11,7 @@ export async function getOrganizationBySlug(slug: string) {
             landing_sections (*)
         `)
         .eq('slug', slug)
+        .eq('activo', true)
         .order('order', { foreignTable: 'landing_sections', ascending: true })
         .maybeSingle()
 
