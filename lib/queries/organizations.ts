@@ -1,5 +1,21 @@
 import { createClientServer } from '@/lib/supabase/server'
 
+export async function getPublicOrganizationsForSitemap() {
+    const supabase = await createClientServer()
+
+    const { data, error } = await supabase
+        .from('organizations')
+        .select('slug, created_at')
+        .eq('activo', true)
+
+    if (error) {
+        console.error('Error fetching public organizations for sitemap:', error)
+        return []
+    }
+
+    return data
+}
+
 export async function getOrganizationBySlug(slug: string) {
     const supabase = await createClientServer()
 

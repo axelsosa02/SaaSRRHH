@@ -1,5 +1,11 @@
 import { createClientServer } from '@/lib/supabase/server'
 
+type PublicSitemapJob = {
+    id: string
+    created_at: string | null
+    organizations: { slug: string } | null
+}
+
 function getCurrentDateInArgentina() {
     const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: 'America/Argentina/Buenos_Aires',
@@ -60,4 +66,24 @@ export async function getPublicJobByIdForOrg(id: string, orgId: string) {
     }
 
     return data
+}
+
+export async function getPublicJobsForSitemap(): Promise<PublicSitemapJob[]> {
+    const supabase = await createClientServer()
+    const currentDate = getCurrentDateInArgentina()
+
+    const { data, error } = await supabase
+        .from('jobs')
+        .select('id, created_at, organizations!inner(slug)')
+        .eq('visibility', true)
+        .eq('activo', true)
+        .eq('organizations.activo', true)
+        .or(`fecha_limite.is.null,fecha_limite.gte.${currentDate}`)
+
+    if (error) {
+        console.error('Error fetching public jobs for sitemap:', error)
+        return []
+    }
+
+    return data as PublicSitemapJob[]
 }
