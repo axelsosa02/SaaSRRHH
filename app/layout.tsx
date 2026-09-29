@@ -6,6 +6,7 @@ import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "@/context/AuthContext";
 import { SITE_URL } from "@/lib/config/site";
+import { GLOBAL_SOCIAL_IMAGE_URL } from "@/lib/seo/social";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -47,6 +48,30 @@ export const metadata: Metadata = {
       "max-image-preview": "large",
       "max-snippet": -1,
     },
+  },
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "FlowATS",
+    locale: "es_AR",
+    title: "FlowATS | Software de selección de personal",
+    description:
+      "FlowATS es el software de selección de personal para gestionar candidatos, vacantes y procesos de contratación desde un solo lugar.",
+    images: [
+      {
+        url: GLOBAL_SOCIAL_IMAGE_URL,
+        width: 1200,
+        height: 630,
+        alt: "FlowATS, software de selección de personal",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FlowATS | Software de selección de personal",
+    description:
+      "FlowATS es el software de selección de personal para gestionar candidatos, vacantes y procesos de contratación desde un solo lugar.",
+    images: [GLOBAL_SOCIAL_IMAGE_URL],
   },
 };
 

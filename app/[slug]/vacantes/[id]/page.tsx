@@ -4,6 +4,7 @@ import { getPublicJobByIdForOrg } from '@/lib/queries/jobs'
 import { notFound } from 'next/navigation'
 import { SITE_URL } from '@/lib/config/site'
 import { JsonLd, sanitizeJsonLdText } from '@/components/seo/JsonLd'
+import { getSocialImageUrl } from '@/lib/seo/social'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { MapPin, Clock, Briefcase, ChevronLeft, Send } from 'lucide-react'
@@ -40,12 +41,31 @@ export async function generateMetadata({
     }
 
     const sourceDescription = job.descripcion || `Vacante de ${job.titulo} en ${org.nombre}.`
+    const description = sanitizeMetadataDescription(sourceDescription)
+    const jobUrl = new URL(`/${slug}/vacantes/${id}`, SITE_URL).toString()
+    const socialImageUrl = getSocialImageUrl(org.logo_url)
+    const socialTitle = `${sanitizeJsonLdText(job.titulo)} en ${sanitizeJsonLdText(org.nombre)} | FlowATS`
 
     return {
         title: `${job.titulo} en ${org.nombre}`,
-        description: sanitizeMetadataDescription(sourceDescription),
+        description,
         alternates: {
-            canonical: new URL(`/${slug}/vacantes/${id}`, SITE_URL).toString(),
+            canonical: jobUrl,
+        },
+        openGraph: {
+            type: 'website',
+            title: socialTitle,
+            description,
+            url: jobUrl,
+            siteName: 'FlowATS',
+            locale: 'es_AR',
+            images: [socialImageUrl],
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title: socialTitle,
+            description,
+            images: [socialImageUrl],
         },
     }
 }

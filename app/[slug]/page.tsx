@@ -4,6 +4,7 @@ import { getActiveJobsByOrg } from '@/lib/queries/jobs'
 import { notFound, redirect } from 'next/navigation'
 import { SITE_URL } from '@/lib/config/site'
 import { JsonLd, sanitizeJsonLdText } from '@/components/seo/JsonLd'
+import { getSocialImageUrl } from '@/lib/seo/social'
 
 // Importación de componentes de la landing
 import { HeroSection } from '@/components/landing/HeroSection'
@@ -52,12 +53,31 @@ export async function generateMetadata({
     const hero = sections.find(section => section.type === 'hero' && section.is_active)
     const heroContent = hero?.content as HeroContent | undefined
     const sourceDescription = heroContent?.subtitle || heroContent?.title || `Conocé las oportunidades laborales de ${org.nombre}.`
+    const description = sanitizeMetadataDescription(sourceDescription)
+    const organizationUrl = new URL(`/${slug}`, SITE_URL).toString()
+    const socialImageUrl = getSocialImageUrl(org.logo_url)
+    const socialTitle = `${sanitizeJsonLdText(org.nombre)} | FlowATS`
 
     return {
         title: org.nombre,
-        description: sanitizeMetadataDescription(sourceDescription),
+        description,
         alternates: {
-            canonical: new URL(`/${slug}`, SITE_URL).toString(),
+            canonical: organizationUrl,
+        },
+        openGraph: {
+            type: 'website',
+            title: socialTitle,
+            description,
+            url: organizationUrl,
+            siteName: 'FlowATS',
+            locale: 'es_AR',
+            images: [socialImageUrl],
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title: socialTitle,
+            description,
+            images: [socialImageUrl],
         },
     }
 }
