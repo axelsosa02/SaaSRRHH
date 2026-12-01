@@ -95,6 +95,7 @@ export async function checkJobLimit(orgId: string): Promise<LimitCheck> {
         .from('jobs')
         .select('*', { count: 'exact', head: true })
         .eq('org_id', orgId)
+        .eq('activo', true)
 
     const current = count ?? 0
 

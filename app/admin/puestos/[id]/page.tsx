@@ -210,7 +210,14 @@ export default function KanbanPage() {
                     </Button>
                     <div>
                         <p className="text-xs text-muted-foreground">Puestos</p>
-                        <h1 className="text-lg font-semibold">{job?.titulo || 'Cargando...'}</h1>
+                        <div className="flex items-center gap-2">
+                            <h1 className="text-lg font-semibold">{job?.titulo || 'Cargando...'}</h1>
+                            {job?.activo === false && (
+                                <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                                    Archivado
+                                </span>
+                            )}
+                        </div>
                         <p className="text-xs text-muted-foreground">
                             {job?.modalidad} · {job?.localidad} · {candidates.length} candidatos
                         </p>

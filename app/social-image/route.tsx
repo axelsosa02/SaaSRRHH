@@ -26,13 +26,13 @@ export function GET() {
                 }}
             >
                 <div style={{ display: 'flex', color: '#b6f300', fontSize: 34, letterSpacing: 8 }}>
-                    SOFTWARE DE SELECCIÃ“N
+                    SOFTWARE DE SELECCIóN
                 </div>
                 <div style={{ display: 'flex', fontSize: 104, fontWeight: 700, marginTop: 24 }}>
                     FlowATS
                 </div>
                 <div style={{ display: 'flex', fontSize: 42, color: '#d1d5db', marginTop: 24 }}>
-                    ContratÃ¡ mejor. ContratÃ¡ mÃ¡s rÃ¡pido.
+                    Contratá mejor. Contratá más rápido.
                 </div>
                 <div style={{ display: 'flex', fontSize: 24, color: '#9ca3af', marginTop: 52 }}>
                     {siteHost}
