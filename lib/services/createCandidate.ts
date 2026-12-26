@@ -183,3 +183,15 @@ export async function updateCandidate(id: string, input: CandidateInput) {
 
     return candidate
 }
+
+export async function deleteCandidate(id: string, orgId: string) {
+    const supabase = createClient()
+
+    const { error } = await supabase
+        .from('candidates')
+        .delete()
+        .eq('id', id)
+        .eq('org_id', orgId)
+
+    if (error) throw error
+}

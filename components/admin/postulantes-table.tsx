@@ -17,13 +17,14 @@ import {
     getSortedRowModel,
     useReactTable,
 } from "@tanstack/react-table"
-import { ArrowUpDown, ChevronDown, ChevronUp, FileText, Search, UserPlus, Upload, X, Tag, Edit, FileSpreadsheet } from "lucide-react"
+import { ArrowUpDown, ChevronDown, ChevronUp, FileText, Search, UserPlus, Upload, X, Tag, Edit, FileSpreadsheet, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "react-hot-toast"
+import Swal from "sweetalert2"
 import { Loader2 } from "lucide-react"
 import { BulkImportModal } from "@/components/admin/BulkImportModal"
 
@@ -63,7 +64,7 @@ import {
     FormMessage,
 } from "@/components/ui/form"
 import { Textarea } from "@/components/ui/textarea"
-import { createCandidate, updateCandidate } from "@/lib/services/createCandidate"
+import { createCandidate, deleteCandidate, updateCandidate } from "@/lib/services/createCandidate"
 import { createClient } from "@/lib/supabase/client"
 import { checkCandidateLimit } from "@/lib/services/plan-limits"
 
@@ -117,13 +118,13 @@ const columns: ColumnDef<Candidates>[] = [
             </div>
         ),
     },
-    {
-        accessorKey: "puesto",
-        header: "Puesto",
-        cell: ({ row }) => (
-            <span className="text-sm text-muted-foreground">{row.original.puesto}</span>
-        ),
-    },
+    // {
+    //     accessorKey: "puesto",
+    //     header: "Puesto",
+    //     cell: ({ row }) => (
+    //         <span className="text-sm text-muted-foreground">{row.original.puesto}</span>
+    //     ),
+    // },
     {
         // Columna de Área con filtro exacto
         accessorKey: "area",
@@ -151,8 +152,8 @@ const columns: ColumnDef<Candidates>[] = [
             // Si el valor es "all" o no hay valor, no aplica filtro (muestra todos)
             if (!value || value === "all") return true
             return row.getValue(columnId) === value
-        },                       
-    },                
+        },
+    },
     {
         // Columna de Experiencia con filtro exacto
         accessorKey: "experiencia",
@@ -282,13 +283,19 @@ const columns: ColumnDef<Candidates>[] = [
             return tags.includes(value)
         },
     },
-    // Columna para acciones (CV y editar)
+    // Columna para acciones (CV, editar y eliminar)
     {
         id: "acciones",
         header: "Acciones",
         cell: ({ row, table }) => {
             const url = row.original.cv_url
-            const { onEdit } = table.options.meta as { onEdit: (c: Candidates) => void }
+            const { onEdit, onDelete, deletingId } = table.options.meta as {
+                onEdit: (c: Candidates) => void
+                onDelete: (c: Candidates) => void
+                deletingId: string | null
+            }
+            const isDeleting = deletingId === row.original.id
+
             return (
                 <div className="flex items-center gap-2">
                     <Button
@@ -300,7 +307,22 @@ const columns: ColumnDef<Candidates>[] = [
                     >
                         <Edit className="size-4" />
                     </Button>
-                    
+
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                        onClick={() => onDelete(row.original)}
+                        disabled={isDeleting}
+                        title="Eliminar candidato"
+                    >
+                        {isDeleting ? (
+                            <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                            <Trash2 className="size-4" />
+                        )}
+                    </Button>
+
                     {url ? (
                         <Button
                             variant="outline"
@@ -374,6 +396,34 @@ export function PostulantesTable({ data, areas, experience, availability, orgId,
     )
 
     const [editingCandidate, setEditingCandidate] = useState<Candidates | null>(null)
+    const [deletingId, setDeletingId] = useState<string | null>(null)
+
+    const handleDeleteClick = async (candidato: Candidates) => {
+        const result = await Swal.fire({
+            title: `¿Eliminar a ${candidato.nombre} ${candidato.apellido}?`,
+            text: "Esta acción eliminará al candidato de forma permanente y no se puede deshacer.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#ef4444",
+            cancelButtonColor: "#6b7280",
+            confirmButtonText: "Sí, eliminar",
+            cancelButtonText: "Cancelar",
+        })
+
+        if (!result.isConfirmed) return
+
+        setDeletingId(candidato.id)
+        try {
+            await deleteCandidate(candidato.id, orgId)
+            toast.success("Candidato eliminado correctamente")
+            router.refresh()
+        } catch (error) {
+            console.error(error)
+            toast.error("Error al eliminar el candidato")
+        } finally {
+            setDeletingId(null)
+        }
+    }
 
     const handleEditClick = (candidato: Candidates) => {
         setEditingCandidate(candidato)
@@ -426,7 +476,9 @@ export function PostulantesTable({ data, areas, experience, availability, orgId,
         state: { sorting, columnFilters, globalFilter },
         initialState: { pagination: { pageSize: 10 } },
         meta: {
-            onEdit: handleEditClick
+            onEdit: handleEditClick,
+            onDelete: handleDeleteClick,
+            deletingId,
         }
     })
 
@@ -485,7 +537,7 @@ export function PostulantesTable({ data, areas, experience, availability, orgId,
                 cvUrl = urlData.publicUrl
             }
             const jobId = values.jobId === 'general' ? undefined : values.jobId
-            
+
             if (editingCandidate) {
                 await updateCandidate(editingCandidate.id, {
                     org_id: orgId,
@@ -521,7 +573,7 @@ export function PostulantesTable({ data, areas, experience, availability, orgId,
                 }, jobId)
                 toast.success('Candidato agregado correctamente')
             }
-            
+
             candidateForm.reset()
             setEditingCandidate(null)
             setSelectedFile(null)
@@ -559,346 +611,361 @@ export function PostulantesTable({ data, areas, experience, availability, orgId,
 
     return (
         <>
-        <div className="space-y-4 ">
-            {/* ── SECCIÓN DE FILTROS ── */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-wrap">
-                {/* Botón Agregar candidato */}
-                <Button
-                    id="add-candidate-btn"
-                    size="sm"
-                    className="h-8 gap-1.5"
-                    onClick={() => setSheetOpen(true)}
-                >
-                    <UserPlus className="size-3.5" />
-                    Agregar candidato
-                </Button>
-
-                {/* Botón Importar candidatos — solo Pro/Agency */}
-                <div className="relative">
+            <div className="space-y-4 ">
+                {/* ── SECCIÓN DE FILTROS ── */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-wrap">
+                    {/* Botón Agregar candidato */}
                     <Button
-                        id="bulk-import-btn"
+                        id="add-candidate-btn"
                         size="sm"
-                        variant="outline"
                         className="h-8 gap-1.5"
-                        onClick={() => hasBulkImport && setBulkImportOpen(true)}
-                        disabled={!hasBulkImport}
-                        title={!hasBulkImport ? 'Disponible en plan Pro y Agency' : undefined}
+                        onClick={() => setSheetOpen(true)}
                     >
-                        <FileSpreadsheet className="size-3.5" />
-                        Importar candidatos
-                        {!hasBulkImport && (
-                            <span className="text-[9px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded-full font-extrabold uppercase tracking-wider ml-1">
-                                Pro
-                            </span>
-                        )}
+                        <UserPlus className="size-3.5" />
+                        Agregar candidato
                     </Button>
+
+                    {/* Botón Importar candidatos — solo Pro/Agency */}
+                    <div className="relative">
+                        <Button
+                            id="bulk-import-btn"
+                            size="sm"
+                            variant="outline"
+                            className="h-8 gap-1.5"
+                            onClick={() => hasBulkImport && setBulkImportOpen(true)}
+                            disabled={!hasBulkImport}
+                            title={!hasBulkImport ? 'Disponible en plan Pro y Agency' : undefined}
+                        >
+                            <FileSpreadsheet className="size-3.5" />
+                            Importar candidatos
+                            {!hasBulkImport && (
+                                <span className="text-[9px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded-full font-extrabold uppercase tracking-wider ml-1">
+                                    Pro
+                                </span>
+                            )}
+                        </Button>
+                    </div>
+
+                    <div className="flex-1 h-px sm:hidden" />
+                    {/* Búsqueda Global: Filtra por nombre, email, puesto o etiqueta */}
+                    <div className="relative flex-1 min-w-[200px]">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+                        <Input
+                            id="postulantes-search"
+                            placeholder="Buscar por nombre, email, puesto, etiqueta…"
+                            value={globalFilter}
+                            onChange={(e) => setGlobalFilter(e.target.value)}
+                            className="pl-8 h-8 text-sm"
+                        />
+                    </div>
+
+                    {/* Filtro por Área de Trabajo */}
+                    <Select
+                        value={getFilterValue("area")}
+                        onValueChange={(v) => setFilterValue("area", v)}
+                    >
+                        <SelectTrigger id="filter-area" className="h-8 w-[170px] text-sm">
+                            <SelectValue placeholder="Área de trabajo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todas las áreas</SelectItem>
+                            {areas.map((a) => (
+                                <SelectItem key={a.id} value={a.nombre}>{a.nombre}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    {/* Filtro por Nivel de Experiencia */}
+                    <Select
+                        value={getFilterValue("experiencia")}
+                        onValueChange={(v) => setFilterValue("experiencia", v)}
+                    >
+                        <SelectTrigger id="filter-experiencia" className="h-8 w-[160px] text-sm">
+                            <SelectValue placeholder="Experiencia" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todas las experiencias</SelectItem>
+                            {experience.map((e) => (
+                                <SelectItem key={e.id} value={e.description}>{e.description}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    {/* Filtro por Disponibilidad horaria/inicio */}
+                    <Select
+                        value={getFilterValue("disponibilidad")}
+                        onValueChange={(v) => setFilterValue("disponibilidad", v)}
+                    >
+                        <SelectTrigger id="filter-disponibilidad" className="h-8 w-[160px] text-sm">
+                            <SelectValue placeholder="Disponibilidad" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Cualquier disponibilidad</SelectItem>
+                            {availability.map((d) => (
+                                <SelectItem key={d.id} value={d.nombre}>{d.nombre}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    {/* Filtro por Localidad (dinámico basado en los datos) */}
+                    <Select
+                        value={getFilterValue("localidad")}
+                        onValueChange={(v) => setFilterValue("localidad", v as string)}
+                    >
+                        <SelectTrigger id="filter-localidad" className="h-8 w-[150px] text-sm">
+                            <SelectValue placeholder="Localidad" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todas las localidades</SelectItem>
+                            {localidades.map((l) => (
+                                <SelectItem key={l} value={l}>{l}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    {/* Filtro por Etiqueta */}
+                    <Select
+                        value={getFilterValue("tags")}
+                        onValueChange={(v) => setFilterValue("tags", v)}
+                    >
+                        <SelectTrigger id="filter-tags" className="h-8 w-[160px] text-sm">
+                            <div className="flex items-center gap-1.5">
+                                <Tag className="size-3.5" />
+                                <SelectValue placeholder="Etiqueta" />
+                            </div>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todas las etiquetas</SelectItem>
+                            {tags.map((t) => (
+                                <SelectItem key={t.id} value={t.nombre}>{t.nombre}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    {/* Botón para resetear todos los filtros aplicados */}
+                    {hasFilters && (
+                        <Button
+                            id="clear-filters"
+                            variant="ghost"
+                            size="sm"
+                            onClick={clearFilters}
+                            className="h-8 gap-1.5 text-muted-foreground hover:text-foreground"
+                        >
+                            <X className="size-3.5" />
+                            Limpiar
+                        </Button>
+                    )}
                 </div>
 
-                <div className="flex-1 h-px sm:hidden" />
-                {/* Búsqueda Global: Filtra por nombre, email, puesto o etiqueta */}
-                <div className="relative flex-1 min-w-[200px]">
-                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-                    <Input
-                        id="postulantes-search"
-                        placeholder="Buscar por nombre, email, puesto, etiqueta…"
-                        value={globalFilter}
-                        onChange={(e) => setGlobalFilter(e.target.value)}
-                        className="pl-8 h-8 text-sm"
-                    />
+                {/* ── CONTADOR DE RESULTADOS ── */}
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                        {table.getFilteredRowModel().rows.length} de {data.length} postulantes
+                        {hasFilters && " (filtrados)"}
+                    </span>
                 </div>
 
-                {/* Filtro por Área de Trabajo */}
-                <Select
-                    value={getFilterValue("area")}
-                    onValueChange={(v) => setFilterValue("area", v)}
-                >
-                    <SelectTrigger id="filter-area" className="h-8 w-[170px] text-sm">
-                        <SelectValue placeholder="Área de trabajo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Todas las áreas</SelectItem>
-                        {areas.map((a) => (
-                            <SelectItem key={a.id} value={a.nombre}>{a.nombre}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-
-                {/* Filtro por Nivel de Experiencia */}
-                <Select
-                    value={getFilterValue("experiencia")}
-                    onValueChange={(v) => setFilterValue("experiencia", v)}
-                >
-                    <SelectTrigger id="filter-experiencia" className="h-8 w-[160px] text-sm">
-                        <SelectValue placeholder="Experiencia" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Todas las experiencias</SelectItem>
-                        {experience.map((e) => (
-                            <SelectItem key={e.id} value={e.description}>{e.description}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-
-                {/* Filtro por Disponibilidad horaria/inicio */}
-                <Select
-                    value={getFilterValue("disponibilidad")}
-                    onValueChange={(v) => setFilterValue("disponibilidad", v)}
-                >
-                    <SelectTrigger id="filter-disponibilidad" className="h-8 w-[160px] text-sm">
-                        <SelectValue placeholder="Disponibilidad" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Cualquier disponibilidad</SelectItem>
-                        {availability.map((d) => (
-                            <SelectItem key={d.id} value={d.nombre}>{d.nombre}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-
-                {/* Filtro por Localidad (dinámico basado en los datos) */}
-                <Select
-                    value={getFilterValue("localidad")}
-                    onValueChange={(v) => setFilterValue("localidad", v as string)}
-                >
-                    <SelectTrigger id="filter-localidad" className="h-8 w-[150px] text-sm">
-                        <SelectValue placeholder="Localidad" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Todas las localidades</SelectItem>
-                        {localidades.map((l) => (
-                            <SelectItem key={l} value={l}>{l}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-
-                {/* Filtro por Etiqueta */}
-                <Select
-                    value={getFilterValue("tags")}
-                    onValueChange={(v) => setFilterValue("tags", v)}
-                >
-                    <SelectTrigger id="filter-tags" className="h-8 w-[160px] text-sm">
-                        <div className="flex items-center gap-1.5">
-                            <Tag className="size-3.5" />
-                            <SelectValue placeholder="Etiqueta" />
-                        </div>
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Todas las etiquetas</SelectItem>
-                        {tags.map((t) => (
-                            <SelectItem key={t.id} value={t.nombre}>{t.nombre}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-
-                {/* Botón para resetear todos los filtros aplicados */}
-                {hasFilters && (
-                    <Button
-                        id="clear-filters"
-                        variant="ghost"
-                        size="sm"
-                        onClick={clearFilters}
-                        className="h-8 gap-1.5 text-muted-foreground hover:text-foreground"
-                    >
-                        <X className="size-3.5" />
-                        Limpiar
-                    </Button>
-                )}
-            </div>
-
-            {/* ── CONTADOR DE RESULTADOS ── */}
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                    {table.getFilteredRowModel().rows.length} de {data.length} postulantes
-                    {hasFilters && " (filtrados)"}
-                </span>
-            </div>
-
-            {/* ── CUERPO DE LA TABLA ── */}
-            <div className="w-full rounded-lg border bg-card overflow-hidden">
-                <Table className="w-full table-fixed">
-                    <TableHeader>
-                        {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id} className="bg-muted/40 hover:bg-muted/40">
-                                {headerGroup.headers.map((header) => (
-                                    <TableHead key={header.id} className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                                        {header.isPlaceholder
-                                            ? null
-                                            : flexRender(header.column.columnDef.header, header.getContext())}
-                                    </TableHead>
-                                ))}
-                            </TableRow>
-                        ))}
-                    </TableHeader>
-                    <TableBody>
-                        {table.getRowModel().rows.length > 0 ? (
-                            table.getRowModel().rows.map((row) => (
-                                <TableRow
-                                    key={row.id}
-                                    className="transition-colors hover:bg-muted/30"
-                                >
-                                    {row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id}>
-                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                        </TableCell>
+                {/* ── CUERPO DE LA TABLA ── */}
+                <div className="w-full rounded-lg border bg-card overflow-hidden">
+                    <Table className="w-full table-fixed">
+                        <TableHeader>
+                            {table.getHeaderGroups().map((headerGroup) => (
+                                <TableRow key={headerGroup.id} className="bg-muted/40 hover:bg-muted/40">
+                                    {headerGroup.headers.map((header) => (
+                                        <TableHead key={header.id} className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                            {header.isPlaceholder
+                                                ? null
+                                                : flexRender(header.column.columnDef.header, header.getContext())}
+                                        </TableHead>
                                     ))}
                                 </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                                <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
-                                    No se encontraron postulantes con los filtros aplicados.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+                            ))}
+                        </TableHeader>
+                        <TableBody>
+                            {table.getRowModel().rows.length > 0 ? (
+                                table.getRowModel().rows.map((row) => (
+                                    <TableRow
+                                        key={row.id}
+                                        className="transition-colors hover:bg-muted/30"
+                                    >
+                                        {row.getVisibleCells().map((cell) => (
+                                            <TableCell key={cell.id}>
+                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
+                                        No se encontraron postulantes con los filtros aplicados.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
 
-            {/* ── CONTROLES DE PAGINACIÓN ── */}
-            <div className="flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">
-                    Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}
-                </p>
-                <div className="flex items-center gap-2">
-                    <Button
-                        id="pagination-prev"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => table.previousPage()}
-                        disabled={!table.getCanPreviousPage()}
-                    >
-                        Anterior
-                    </Button>
-                    <Button
-                        id="pagination-next"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => table.nextPage()}
-                        disabled={!table.getCanNextPage()}
-                    >
-                        Siguiente
-                    </Button>
+                {/* ── CONTROLES DE PAGINACIÓN ── */}
+                <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground">
+                        Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}
+                    </p>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            id="pagination-prev"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => table.previousPage()}
+                            disabled={!table.getCanPreviousPage()}
+                        >
+                            Anterior
+                        </Button>
+                        <Button
+                            id="pagination-next"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => table.nextPage()}
+                            disabled={!table.getCanNextPage()}
+                        >
+                            Siguiente
+                        </Button>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        {/* ── SHEET: Formulario de candidato ── */}
-        <Sheet open={sheetOpen} onOpenChange={(open) => {
-            setSheetOpen(open)
-            if (!open) {
-                setEditingCandidate(null)
-                candidateForm.reset({
-                    nombre: '', apellido: '', email: '', telefono: '',
-                    area: '', localidad: '', provincia: '',
-                    disponibilidad: '', experiencia: '', jobId: 'general', resumen: '',
-                    tags: [],
-                })
-            }
-        }}>
-            <SheetContent className="w-full p-2 sm:max-w-xl data-[side=right]:sm:max-w-xl overflow-y-auto">
-                <SheetHeader className="">
-                    <SheetTitle>{editingCandidate ? 'Editar candidato' : 'Agregar candidato'}</SheetTitle>
-                    <SheetDescription>
-                        {editingCandidate ? 'Modifica los datos del candidato.' : 'Completá los datos del candidato. No se requerirá pago ni se enviará email automático.'}
-                    </SheetDescription>
-                </SheetHeader>
+            {/* ── SHEET: Formulario de candidato ── */}
+            <Sheet open={sheetOpen} onOpenChange={(open) => {
+                setSheetOpen(open)
+                if (!open) {
+                    setEditingCandidate(null)
+                    candidateForm.reset({
+                        nombre: '', apellido: '', email: '', telefono: '',
+                        area: '', localidad: '', provincia: '',
+                        disponibilidad: '', experiencia: '', jobId: 'general', resumen: '',
+                        tags: [],
+                    })
+                }
+            }}>
+                <SheetContent className="w-full p-2 sm:max-w-xl data-[side=right]:sm:max-w-xl overflow-y-auto">
+                    <SheetHeader className="">
+                        <SheetTitle>{editingCandidate ? 'Editar candidato' : 'Agregar candidato'}</SheetTitle>
+                        <SheetDescription>
+                            {editingCandidate ? 'Modifica los datos del candidato.' : 'Completá los datos del candidato. No se requerirá pago ni se enviará email automático.'}
+                        </SheetDescription>
+                    </SheetHeader>
 
-                <Form {...candidateForm}>
-                    <form onSubmit={candidateForm.handleSubmit(onSubmitCandidate)} className="space-y-5">
+                    <Form {...candidateForm}>
+                        <form onSubmit={candidateForm.handleSubmit(onSubmitCandidate)} className="space-y-5">
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <FormField control={candidateForm.control} name="nombre" render={({ field }) => (
-                                <FormItem><FormLabel>Nombre</FormLabel><FormControl><Input placeholder="Nombre" {...field} /></FormControl><FormMessage /></FormItem>
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField control={candidateForm.control} name="nombre" render={({ field }) => (
+                                    <FormItem><FormLabel>Nombre</FormLabel><FormControl><Input placeholder="Nombre" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={candidateForm.control} name="apellido" render={({ field }) => (
+                                    <FormItem><FormLabel>Apellido</FormLabel><FormControl><Input placeholder="Apellido" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField control={candidateForm.control} name="email" render={({ field }) => (
+                                    <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="email@ejemplo.com" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={candidateForm.control} name="telefono" render={({ field }) => (
+                                    <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input placeholder="+54 9 11..." {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField control={candidateForm.control} name="localidad" render={({ field }) => (
+                                    <FormItem><FormLabel>Localidad</FormLabel><FormControl><Input placeholder="Localidad" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={candidateForm.control} name="provincia" render={({ field }) => (
+                                    <FormItem><FormLabel>Provincia</FormLabel><FormControl><Input placeholder="Provincia" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                            </div>
+
+                            <FormField control={candidateForm.control} name="area" render={({ field }) => (
+                                <FormItem><FormLabel>Área de interés</FormLabel><FormControl><Input placeholder="Ej: Recursos Humanos, Marketing..." {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
-                            <FormField control={candidateForm.control} name="apellido" render={({ field }) => (
-                                <FormItem><FormLabel>Apellido</FormLabel><FormControl><Input placeholder="Apellido" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <FormField control={candidateForm.control} name="email" render={({ field }) => (
-                                <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="email@ejemplo.com" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={candidateForm.control} name="telefono" render={({ field }) => (
-                                <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input placeholder="+54 9 11..." {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField control={candidateForm.control} name="experiencia" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Experiencia</FormLabel>
+                                        <Select
+                                            onValueChange={field.onChange}
+                                            value={field.value}
+                                            items={experience.map((e) => ({ value: e.id, label: e.description }))}>
+                                            <FormControl>
+                                                <SelectTrigger><SelectValue placeholder="Seleccioná" /></SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {experience.map(e => <SelectItem key={e.id} value={e.id}>{e.description}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
+                                <FormField control={candidateForm.control} name="disponibilidad" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Disponibilidad</FormLabel>
+                                        <Select onValueChange={field.onChange} value={field.value}
+                                            items={availability.map(d => ({ value: d.id, label: d.nombre }))}>
+                                            <FormControl>
+                                                <SelectTrigger><SelectValue placeholder="Seleccioná" /></SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {availability.map(d => <SelectItem key={d.id} value={d.id}>{d.nombre}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
+                            </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <FormField control={candidateForm.control} name="localidad" render={({ field }) => (
-                                <FormItem><FormLabel>Localidad</FormLabel><FormControl><Input placeholder="Localidad" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={candidateForm.control} name="provincia" render={({ field }) => (
-                                <FormItem><FormLabel>Provincia</FormLabel><FormControl><Input placeholder="Provincia" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
-
-                        <FormField control={candidateForm.control} name="area" render={({ field }) => (
-                            <FormItem><FormLabel>Área de interés</FormLabel><FormControl><Input placeholder="Ej: Recursos Humanos, Marketing..." {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <FormField control={candidateForm.control} name="experiencia" render={({ field }) => (
+                            <FormField control={candidateForm.control} name="jobId" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Experiencia</FormLabel>
-                                    <Select
-                                        onValueChange={field.onChange}
-                                        value={field.value}
-                                        items={experience.map((e) => ({ value: e.id, label: e.description }))}>
+                                    <FormLabel>¿A qué puesto se postula?</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value}>
                                         <FormControl>
-                                            <SelectTrigger><SelectValue placeholder="Seleccioná" /></SelectTrigger>
+                                            <SelectTrigger><SelectValue placeholder="Seleccioná un puesto" /></SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
-                                            {experience.map(e => <SelectItem key={e.id} value={e.id}>{e.description}</SelectItem>)}
+                                            <SelectItem value="general">Interés General (Caza talentos)</SelectItem>
+                                            {jobs.map(job => <SelectItem key={job.id} value={job.id}>{job.titulo}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                     <FormMessage />
                                 </FormItem>
                             )} />
-                            <FormField control={candidateForm.control} name="disponibilidad" render={({ field }) => (
+
+                            <FormField control={candidateForm.control} name="tags" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Disponibilidad</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value}
-                                        items={availability.map(d => ({ value: d.id, label: d.nombre }))}>
-                                        <FormControl>
-                                            <SelectTrigger><SelectValue placeholder="Seleccioná" /></SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {availability.map(d => <SelectItem key={d.id} value={d.id}>{d.nombre}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                        </div>
-
-                        <FormField control={candidateForm.control} name="jobId" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>¿A qué puesto se postula?</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger><SelectValue placeholder="Seleccioná un puesto" /></SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="general">Interés General (Caza talentos)</SelectItem>
-                                        {jobs.map(job => <SelectItem key={job.id} value={job.id}>{job.titulo}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-
-                        <FormField control={candidateForm.control} name="tags" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Etiquetas <span className="text-muted-foreground">(opcional)</span></FormLabel>
-                                <div className="flex flex-col gap-3">
-                                    <div className="flex gap-2">
-                                        <Input
-                                            value={tagInput}
-                                            onChange={(e) => setTagInput(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') {
-                                                    e.preventDefault()
+                                    <FormLabel>Etiquetas <span className="text-muted-foreground">(opcional)</span></FormLabel>
+                                    <div className="flex flex-col gap-3">
+                                        <div className="flex gap-2">
+                                            <Input
+                                                value={tagInput}
+                                                onChange={(e) => setTagInput(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault()
+                                                        if (tagInput.trim() !== '') {
+                                                            const current = field.value || []
+                                                            if (!current.includes(tagInput.trim())) {
+                                                                field.onChange([...current, tagInput.trim()])
+                                                            }
+                                                            setTagInput("")
+                                                        }
+                                                    }
+                                                }}
+                                                placeholder="Escribe y presiona Enter para agregar"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="secondary"
+                                                onClick={() => {
                                                     if (tagInput.trim() !== '') {
                                                         const current = field.value || []
                                                         if (!current.includes(tagInput.trim())) {
@@ -906,122 +973,107 @@ export function PostulantesTable({ data, areas, experience, availability, orgId,
                                                         }
                                                         setTagInput("")
                                                     }
-                                                }
-                                            }}
-                                            placeholder="Escribe y presiona Enter para agregar"
-                                        />
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            onClick={() => {
-                                                if (tagInput.trim() !== '') {
-                                                    const current = field.value || []
-                                                    if (!current.includes(tagInput.trim())) {
-                                                        field.onChange([...current, tagInput.trim()])
-                                                    }
-                                                    setTagInput("")
-                                                }
-                                            }}
-                                        >
-                                            Agregar
-                                        </Button>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        {(field.value || []).map((tName) => (
-                                            <Badge
-                                                key={tName}
-                                                variant="default"
-                                                className="w-auto cursor-pointer gap-1"
-                                                onClick={() => {
-                                                    field.onChange((field.value || []).filter((n) => n !== tName))
                                                 }}
                                             >
-                                                {tName} <X className="size-3" />
-                                            </Badge>
-                                        ))}
+                                                Agregar
+                                            </Button>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            {(field.value || []).map((tName) => (
+                                                <Badge
+                                                    key={tName}
+                                                    variant="default"
+                                                    className="w-auto cursor-pointer gap-1"
+                                                    onClick={() => {
+                                                        field.onChange((field.value || []).filter((n) => n !== tName))
+                                                    }}
+                                                >
+                                                    {tName} <X className="size-3" />
+                                                </Badge>
+                                            ))}
+                                        </div>
+                                        {tags.length > 0 && tags.filter(t => !(field.value || []).includes(t.nombre)).length > 0 && (
+                                            <div className="mt-2 space-y-2">
+                                                <p className="text-xs text-muted-foreground">O selecciona una existente:</p>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {tags.filter(t => !(field.value || []).includes(t.nombre)).map((t) => (
+                                                        <Badge
+                                                            key={t.id}
+                                                            variant="outline"
+                                                            className="w-auto cursor-pointer"
+                                                            onClick={() => {
+                                                                const current = field.value || []
+                                                                field.onChange([...current, t.nombre])
+                                                            }}
+                                                        >
+                                                            {t.nombre}
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
-                                    {tags.length > 0 && tags.filter(t => !(field.value || []).includes(t.nombre)).length > 0 && (
-                                        <div className="mt-2 space-y-2">
-                                            <p className="text-xs text-muted-foreground">O selecciona una existente:</p>
-                                            <div className="flex flex-wrap gap-2">
-                                                {tags.filter(t => !(field.value || []).includes(t.nombre)).map((t) => (
-                                                    <Badge
-                                                        key={t.id}
-                                                        variant="outline"
-                                                        className="w-auto cursor-pointer"
-                                                        onClick={() => {
-                                                            const current = field.value || []
-                                                            field.onChange([...current, t.nombre])
-                                                        }}
-                                                    >
-                                                        {t.nombre}
-                                                    </Badge>
-                                                ))}
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+
+                            {/* CV Upload */}
+                            <div className="space-y-2">
+                                <FormLabel>Currículum Vitae (CV)</FormLabel>
+                                {selectedFile ? (
+                                    <div className="border rounded-xl p-3 flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <FileText className="size-4 text-muted-foreground" />
+                                            <div>
+                                                <p className="text-sm font-medium truncate max-w-[200px]">{selectedFile.name}</p>
+                                                <p className="text-xs text-muted-foreground">{(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>
                                             </div>
                                         </div>
-                                    )}
-                                </div>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-
-                        {/* CV Upload */}
-                        <div className="space-y-2">
-                            <FormLabel>Currículum Vitae (CV)</FormLabel>
-                            {selectedFile ? (
-                                <div className="border rounded-xl p-3 flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <FileText className="size-4 text-muted-foreground" />
-                                        <div>
-                                            <p className="text-sm font-medium truncate max-w-[200px]">{selectedFile.name}</p>
-                                            <p className="text-xs text-muted-foreground">{(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>
-                                        </div>
+                                        <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedFile(null)} className="text-rose-500 hover:text-rose-700">
+                                            Quitar
+                                        </Button>
                                     </div>
-                                    <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedFile(null)} className="text-rose-500 hover:text-rose-700">
-                                        Quitar
-                                    </Button>
-                                </div>
-                            ) : (
-                                <div className="border-2 border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer group">
-                                    <input type="file" className="hidden" id="admin-cv-upload" accept=".pdf,.doc,.docx" onChange={handleCVFile} />
-                                    <label htmlFor="admin-cv-upload" className="cursor-pointer flex flex-col items-center gap-2">
-                                        <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                                            <Upload className="size-4 text-muted-foreground group-hover:text-primary" />
-                                        </div>
-                                        <p className="text-sm font-medium">Subir CV</p>
-                                        <p className="text-xs text-muted-foreground">PDF o Word (máx. 5 MB)</p>
-                                    </label>
-                                </div>
-                            )}
-                        </div>
+                                ) : (
+                                    <div className="border-2 border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer group">
+                                        <input type="file" className="hidden" id="admin-cv-upload" accept=".pdf,.doc,.docx" onChange={handleCVFile} />
+                                        <label htmlFor="admin-cv-upload" className="cursor-pointer flex flex-col items-center gap-2">
+                                            <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                                                <Upload className="size-4 text-muted-foreground group-hover:text-primary" />
+                                            </div>
+                                            <p className="text-sm font-medium">Subir CV</p>
+                                            <p className="text-xs text-muted-foreground">PDF o Word (máx. 5 MB)</p>
+                                        </label>
+                                    </div>
+                                )}
+                            </div>
 
-                        <FormField control={candidateForm.control} name="resumen" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Resumen profesional <span className="text-muted-foreground">(opcional)</span></FormLabel>
-                                <FormControl>
-                                    <Textarea placeholder="Brevísíma descripción del candidato..." className="min-h-[80px]" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
+                            <FormField control={candidateForm.control} name="resumen" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Resumen profesional <span className="text-muted-foreground">(opcional)</span></FormLabel>
+                                    <FormControl>
+                                        <Textarea placeholder="Brevísíma descripción del candidato..." className="min-h-[80px]" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
 
-                        <Button type="submit" className="w-full" disabled={submitting}>
-                            {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</> : 'Guardar candidato'}
-                        </Button>
-                    </form>
-                </Form>
-            </SheetContent>
-        </Sheet>
+                            <Button type="submit" className="w-full" disabled={submitting}>
+                                {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</> : 'Guardar candidato'}
+                            </Button>
+                        </form>
+                    </Form>
+                </SheetContent>
+            </Sheet>
 
-        <BulkImportModal
-            open={bulkImportOpen}
-            onClose={() => setBulkImportOpen(false)}
-            onSuccess={() => { setBulkImportOpen(false); router.refresh() }}
-            orgId={orgId}
-            areas={areas}
-            experience={experience}
-            availability={availability}
-        />
+            <BulkImportModal
+                open={bulkImportOpen}
+                onClose={() => setBulkImportOpen(false)}
+                onSuccess={() => { setBulkImportOpen(false); router.refresh() }}
+                orgId={orgId}
+                areas={areas}
+                experience={experience}
+                availability={availability}
+            />
         </>
     )
 }
